@@ -95,11 +95,15 @@ export function monthGrid(year: number, month: number): (string | null)[][] {
 // ---- Texto e números ----
 
 export const digits = (text: string) => text.replace(/\D/g, '');
-export const formatMoney = (cents: number) => {
+/** Valor sem centavos: 12500 vira "125". Só os valores antigos que têm centavos mostram a vírgula. */
+export const moneyText = (cents: number) => {
   const abs = Math.abs(Math.round(cents));
   const reais = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `${cents < 0 ? '-' : ''}R$ ${reais},${pad(abs % 100)}`;
+  return abs % 100 ? `${reais},${pad(abs % 100)}` : reais;
 };
+export const formatMoney = (cents: number) => `${cents < 0 ? '-' : ''}R$ ${moneyText(cents)}`;
+/** O que foi digitado são reais: "125" vale R$ 125. O que vier depois da vírgula não conta. */
+export const parseMoney = (text: string) => Number(digits(text.split(',')[0]!).slice(0, 6)) * 100;
 export const maskCpf = (text: string) => {
   const d = digits(text).slice(0, 11);
   return d
@@ -141,10 +145,10 @@ export const cardPaid = (c: Pick<Card, 'payments'>) => sum(c.payments.map((p) =>
 export const cardLeft = (c: Card) => Math.max(0, cardTotal(c) - cardPaid(c));
 export const isOpen = (c: Card) => cardLeft(c) > 0;
 
-/** Mudou a quantidade: mantém o preço por unidade, mesmo que o valor tenha sido digitado à mão. */
+/** Mudou a quantidade: mantém o preço por unidade, mesmo que o valor tenha sido digitado à mão. Não sobra centavo. */
 export function withQty(line: Line, qty: number, priceCents: number): Line {
   const unit = line.qty > 0 && line.totalCents > 0 ? line.totalCents / line.qty : priceCents;
-  return { ...line, qty, totalCents: Math.round(unit * qty) };
+  return { ...line, qty, totalCents: Math.round((unit * qty) / 100) * 100 };
 }
 
 export function receive(card: Card, cents: number, date: string, paymentId: string): Card {

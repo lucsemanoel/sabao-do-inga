@@ -27,6 +27,8 @@ test('calendário começa no dia certo da semana', () => {
 test('dinheiro, CPF e telefone', () => {
   assert.equal(d.formatMoney(123456789), 'R$ 1.234.567,89');
   assert.equal(d.formatMoney(5), 'R$ 0,05');
+  assert.equal(d.formatMoney(125000), 'R$ 1.250');
+  assert.deepEqual(['125', '50', '1.250', '24,75', '24,7', ''].map(d.parseMoney), [12500, 5000, 125000, 2400, 2400, 0]);
   assert.equal(d.maskCpf('12345678901'), '123.456.789-01');
   assert.equal(d.maskCpf('1234'), '123.4');
   assert.equal(d.maskPhone('83999990000'), '(83) 99999-0000');
@@ -37,6 +39,8 @@ test('dinheiro, CPF e telefone', () => {
 test('dois sabões dão 50 reais e valor digitado à mão mantém a proporção', () => {
   assert.equal(d.withQty(line({ qty: 0, totalCents: 0 }), 2, 2500).totalCents, 5000);
   assert.equal(d.withQty(line({ qty: 2, totalCents: 4000 }), 3, 2500).totalCents, 6000);
+  // Três por 100 reais: dois ficam por 67, sem centavos.
+  assert.equal(d.withQty(line({ qty: 3, totalCents: 10000 }), 2, 2500).totalCents, 6700);
   // Apagar a quantidade para escrever outra não perde o preço que o cartão já tinha.
   const cleared = d.withQty(line({ qty: 2, totalCents: 4000 }), 0, 2000);
   assert.equal(cleared.totalCents, 0);
@@ -120,7 +124,7 @@ test('rota em ordem de rua e número; aviso soma o dia e conta os repassados', (
   ];
   assert.deepEqual(d.groupRoute(entries)[0]!.entries.map((x) => x.customer.number), ['3', '20', '100']);
   assert.deepEqual(d.buildReminders(entries, '2027-01-01', 60), [
-    { date: '2027-01-17', title: 'Hoje tem 2 cobranças: R$ 50,00', body: 'Ingá. 1 cliente repassado para hoje.' },
+    { date: '2027-01-17', title: 'Hoje tem 2 cobranças: R$ 50', body: 'Ingá. 1 cliente repassado para hoje.' },
   ]);
 });
 
@@ -139,7 +143,7 @@ test('rota separa por rua sem ligar para acento ou maiúscula', () => {
 
 test('mensagem muda conforme o vencimento', () => {
   const m = (today: string) => d.chargeMessage(customer({ name: 'Ana Lima' }), 'Ingá', today, card());
-  assert.match(m('2027-01-17'), /^Oi Ana,.*Hoje estou em Ingá para receber o valor de R\$ 25,00\. Passo aí na Rua A/);
+  assert.match(m('2027-01-17'), /^Oi Ana,.*Hoje estou em Ingá para receber o valor de R\$ 25\. Passo aí na Rua A/);
   const shouted = d.upperCustomer(customer({ name: 'Érica Lima', street: 'Rua do Sol' }));
   assert.deepEqual([shouted.name, shouted.street], ['ÉRICA LIMA', 'RUA DO SOL']);
   assert.match(d.chargeMessage(shouted, 'SERRA RAJADA', '2027-01-17', card()), /^Oi Érica,.* em Serra Rajada .* na Rua do Sol,/);

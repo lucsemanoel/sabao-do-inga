@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import Animated, { SlideInDown, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { digits, normalize } from '../lib/domain';
+import { moneyText, normalize, parseMoney } from '../lib/domain';
 import { color, font, MAX_WIDTH } from '../lib/theme';
 import { buzz } from '../lib/ui-store';
 import { Mascot } from './Logo';
@@ -153,23 +153,20 @@ export function Field({
   );
 }
 
-const centsText = (cents: number) =>
-  `${String(Math.floor(cents / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${String(cents % 100).padStart(2, '0')}`;
-
-/** Digita só os números: 5000 vira 50,00. */
+/** Digita o valor em reais, sem centavos: 50 é R$ 50. */
 export function MoneyField({
-  label, hideLabel, placeholder = '0,00', cents, onChange, autoFocus, inputStyle,
+  label, hideLabel, placeholder = '0', cents, onChange, autoFocus, inputStyle,
 }: { inputStyle?: StyleProp<TextStyle>; label: string; hideLabel?: boolean; placeholder?: string; cents: number; onChange: (cents: number) => void; autoFocus?: boolean }) {
   return (
     <Field
       label={label}
       hideLabel={hideLabel}
       autoFocus={autoFocus}
-      value={cents ? centsText(cents) : ''}
+      value={cents ? moneyText(cents) : ''}
       placeholder={placeholder}
       keyboardType="number-pad"
       inputMode="numeric"
-      onChangeText={(value) => onChange(Number(digits(value).slice(0, 8)))}
+      onChangeText={(value) => onChange(parseMoney(value))}
       inputStyle={[{ textAlign: 'right', fontFamily: font.strong }, inputStyle]}
     />
   );

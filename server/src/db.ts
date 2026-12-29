@@ -16,6 +16,7 @@ export function openDb(path: string) {
   db.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
+    PRAGMA secure_delete = ON;
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       login TEXT NOT NULL UNIQUE,
@@ -39,6 +40,9 @@ export function openDb(path: string) {
       UNIQUE (user_id, kind, id)
     );
     CREATE INDEX IF NOT EXISTS records_pull ON records (user_id, seq);
+    -- Versões antigas guardavam os dados do que foi excluído.
+    UPDATE records SET data = json_object('id', id) WHERE deleted = 1 AND data <> json_object('id', id);
+    PRAGMA wal_checkpoint(TRUNCATE);
   `);
 
   const hashPassword = (password: string, salt: string) => scryptSync(password, salt, 64);
@@ -92,13 +96,17 @@ export function openDb(path: string) {
         for (const c of changes) {
           const current = find.get(userId, c.kind, c.id) as { updated_at: number } | undefined;
           if (current && current.updated_at >= c.updatedAt) continue;
-          put.run(userId, c.kind, c.id, JSON.stringify(c.data), c.updatedAt, c.deleted ? 1 : 0);
+          // Do que foi excluído só fica o id, mesmo que o aparelho mande mais que isso.
+          const data = c.deleted ? { id: c.id } : c.data;
+          put.run(userId, c.kind, c.id, JSON.stringify(data), c.updatedAt, c.deleted ? 1 : 0);
         }
         db.exec('COMMIT');
       } catch (error) {
         db.exec('ROLLBACK');
         throw error;
       }
+      // Esvazia o arquivo auxiliar do SQLite, onde ainda estaria a versão anterior.
+      if (changes.some((c) => c.deleted)) db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
     },
 
     pull(userId: string, cursor: number, limit: number) {

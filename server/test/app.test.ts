@@ -1,5 +1,9 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.ts';
 import { openDb, type Db } from '../src/db.ts';
@@ -91,4 +95,50 @@ test('sair e trocar a senha derrubam o acesso', async () => {
 test('recusa dados fora do formato', async () => {
   const token = await tokenFor();
   assert.equal((await sync(token, 0, [{ ...change('a', 'x', 1), kind: 'users' }])).statusCode, 400);
+});
+
+test('excluir apaga os dados até do arquivo do banco', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fiado-'));
+  const file = openDb(join(dir, 'd.sqlite'));
+  try {
+    file.setUser('ana', 'senha-de-teste');
+    const { userId } = file.login('ana', 'senha-de-teste')!;
+    const data = { id: 'u', cpf: '987.654.321-00' };
+    const onDisk = () => readdirSync(dir).some((f) => readFileSync(join(dir, f)).includes('987.654.321-00'));
+    file.push(userId, [{ kind: 'customer', id: 'u', data, updatedAt: 1, deleted: false }]);
+    assert.equal(onDisk(), true);
+    file.push(userId, [{ kind: 'customer', id: 'u', data, updatedAt: 2, deleted: true }]);
+    assert.deepEqual(file.pull(userId, 0, 10).changes[0]!.data, { id: 'u' });
+    assert.equal(onDisk(), false);
+  } finally {
+    file.close();
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test('ao abrir um banco antigo, limpa os dados do que já estava excluído', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fiado-'));
+  const path = join(dir, 'd.sqlite');
+  try {
+    const before = openDb(path);
+    before.setUser('ana', 'senha-de-teste');
+    const { userId } = before.login('ana', 'senha-de-teste')!;
+    before.push(userId, [
+      { kind: 'customer', id: 'u', data: { id: 'u', cpf: '987.654.321-00' }, updatedAt: 1, deleted: false },
+      { kind: 'customer', id: 'v', data: { id: 'v', name: 'Fica' }, updatedAt: 1, deleted: false },
+    ]);
+    before.close();
+    const raw = new DatabaseSync(path);
+    raw.exec("UPDATE records SET deleted = 1 WHERE id = 'u'");
+    raw.close();
+
+    const after = openDb(path);
+    const changes = after.pull(userId, 0, 10).changes;
+    const onDisk = readdirSync(dir).some((f) => readFileSync(join(dir, f)).includes('987.654.321-00'));
+    after.close();
+    assert.deepEqual(changes.map((c) => c.data), [{ id: 'u' }, { id: 'v', name: 'Fica' }]);
+    assert.equal(onDisk, false);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });

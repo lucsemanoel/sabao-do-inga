@@ -5,6 +5,7 @@ import type { Kind, Rec } from './storage.types';
 const db = openDatabaseSync('fiado.db');
 db.execSync(`
   PRAGMA journal_mode = WAL;
+  PRAGMA secure_delete = ON;
   CREATE TABLE IF NOT EXISTS records (
     kind TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL,
     updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL, dirty INTEGER NOT NULL,
@@ -22,7 +23,7 @@ export const loadRecords = (): Rec[] =>
   }));
 
 /** Tudo ou nada: se o celular desligar no meio, não fica cartão pela metade. */
-export const saveRecords = (records: Rec[]) =>
+export const saveRecords = (records: Rec[]) => {
   db.withTransactionSync(() => {
     for (const r of records)
       db.runSync(
@@ -30,8 +31,16 @@ export const saveRecords = (records: Rec[]) =>
         r.kind, r.id, JSON.stringify(r.data), r.updatedAt, r.deleted ? 1 : 0, r.dirty ? 1 : 0,
       );
   });
+  if (records.some((r) => r.deleted)) flushErased();
+};
 
-export const clearRecords = () => db.execSync('DELETE FROM records');
+/** O SQLite guarda a versão anterior em um arquivo auxiliar; isto o esvazia. */
+const flushErased = () => db.getAllSync('PRAGMA wal_checkpoint(TRUNCATE)');
+
+export const clearRecords = () => {
+  db.execSync('DELETE FROM records');
+  flushErased();
+};
 
 export const getMeta = (key: string) =>
   db.getFirstSync<{ value: string }>('SELECT value FROM meta WHERE key = ?', key)?.value ?? null;

@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ActionSheets } from '../components/ActionSheets';
+import { clearSharedCopies } from '../lib/backup';
 import { startReminders } from '../lib/reminders';
 import { refreshToday } from '../lib/store';
 import { startAutoSync, syncNow } from '../lib/sync';
@@ -23,6 +24,7 @@ export default function Layout() {
   }, [ready, error]);
 
   useEffect(() => {
+    clearSharedCopies();
     const stops = [startReminders(), startAutoSync()];
     const midnight = setInterval(refreshToday, 60_000);
     const app = AppState.addEventListener('change', (state) => {

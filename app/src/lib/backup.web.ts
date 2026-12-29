@@ -1,3 +1,5 @@
+export const clearSharedCopies = () => {};
+
 export async function shareText(name: string, text: string) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));

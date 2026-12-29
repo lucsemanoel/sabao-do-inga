@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as d from '../src/lib/domain.ts';
+import { eraseDeleted, hasLeftovers } from '../src/lib/records.ts';
 import { decodeBackup, encodeBackup } from '../src/lib/backup-format.ts';
 
 const line = (over: Partial<d.Line> = {}): d.Line =>
@@ -104,4 +105,13 @@ test('cópia em arquivo volta igual e arquivo estranho é recusado', () => {
   assert.deepEqual(decodeBackup(encodeBackup([{ ...rec, dirty: true }])), [rec]);
   for (const bad of ['', 'oi', '{}', '[]', 'null', '{"format":"sabao-do-inga","version":1,"records":[{"kind":"x"}]}'])
     assert.equal(decodeBackup(bad), null);
+});
+
+test('excluir apaga os dados e deixa só o id', () => {
+  const rec = { id: 'u', data: customer({ cpf: '123.456.789-01' }), deleted: true };
+  assert.equal(hasLeftovers(rec), true);
+  assert.deepEqual(eraseDeleted(rec), { id: 'u', data: { id: 'u' }, deleted: true });
+  assert.equal(hasLeftovers(eraseDeleted(rec)), false);
+  const kept = { ...rec, deleted: false };
+  assert.equal(eraseDeleted(kept), kept);
 });

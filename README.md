@@ -185,7 +185,7 @@ O app guarda nome, endereço, telefone, CPF, dívidas e o final do cartão do Bo
 - A cópia em arquivo também não é criptografada. Guarde em lugar privado e não mande para outras pessoas.
 - Nunca use clientes reais em prints, testes ou exemplos.
 
-**Limite atual:** excluir um cliente o tira das telas, mas o registro continua no banco do celular, no servidor e nas cópias, marcado como excluído. Isso é necessário para a exclusão chegar aos outros aparelhos. Ainda não existe um comando para apagar esses dados de vez.
+**Quando um cliente é excluído:** nome, telefone, CPF, endereço e compras são apagados do celular e, na sincronização seguinte, do servidor e dos outros aparelhos. Fica só um código sem dados pessoais, que serve para avisar da exclusão. As cópias em arquivo e as cópias do banco feitas antes continuam com os dados: apague as que não precisar mais, porque voltar uma cópia antiga também pode trazer o cliente de volta.
 
 ---
 

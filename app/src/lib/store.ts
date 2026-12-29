@@ -6,6 +6,7 @@ import {
   type Card, type City, type Customer, type Product,
 } from './domain';
 import { demoRecords } from './demo';
+import { eraseDeleted, hasLeftovers } from './records';
 import * as storage from './storage';
 import type { Kind, Rec } from './storage.types';
 
@@ -31,6 +32,13 @@ function initial(): State {
     list = seeds();
     storage.saveRecords(list);
   }
+  // Versões antigas guardavam os dados do que foi excluído: apaga e avisa o servidor.
+  const leftovers = list.filter(hasLeftovers);
+  if (leftovers.length) {
+    const erased = leftovers.map((r) => ({ ...eraseDeleted(r), dirty: true, updatedAt: r.updatedAt + 1 }));
+    storage.saveRecords(erased);
+    list = [...list.filter((r) => !hasLeftovers(r)), ...erased];
+  }
   return {
     records: new Map(list.map((r) => [keyOf(r), r])),
     today: toISO(new Date()),
@@ -41,8 +49,9 @@ function initial(): State {
 
 export const useStore = create<State>(initial);
 
-const put = (list: Rec[]) => {
-  if (!list.length) return;
+const put = (changes: Rec[]) => {
+  if (!changes.length) return;
+  const list = changes.map(eraseDeleted);
   storage.saveRecords(list);
   const records = new Map(useStore.getState().records);
   for (const r of list) records.set(keyOf(r), r);

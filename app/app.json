@@ -39,6 +39,12 @@
       ],
       "expo-sharing"
     ],
-    "scheme": "sabaodoinga"
+    "scheme": "sabaodoinga",
+    "extra": {
+      "eas": {
+        "projectId": "472a2217-aebd-4f3a-bba5-8a6f625cd658"
+      }
+    },
+    "owner": "luccaszzzz"
   }
 }

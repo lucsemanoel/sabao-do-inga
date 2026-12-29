@@ -4,6 +4,7 @@ export const color = {
   line: '#D5E0EA',
   bg: '#EDF3F8',
   surface: '#FFFFFF',
+  paper: '#FFFEF8',
   blue: '#0A5794',
   blueDeep: '#083F6E',
   blueSoft: '#DCEBF8',

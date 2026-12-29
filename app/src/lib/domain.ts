@@ -31,6 +31,8 @@ export type Card = {
   payments: { id: string; cents: number; date: string }[];
   /** Cada vez que o cliente pediu para voltar outro dia. */
   moves: { from: string; to: string; date: string }[];
+  /** Hora em que o cartão foi feito. Os mais antigos não têm. */
+  createdAt?: number;
 };
 
 export const DEFAULT_TERM_DAYS = 30;
@@ -119,6 +121,10 @@ export const lineLabel = (l: Pick<Line, 'name' | 'detail'>) => [l.name, l.detail
 
 // ---- Cartão ----
 
+/** O cartão mais novo fica sempre em cima. */
+export const newestFirst = (a: Card, b: Card) =>
+  b.purchaseDate.localeCompare(a.purchaseDate) || (b.createdAt ?? 0) - (a.createdAt ?? 0);
+
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 export const cardTotal = (c: Pick<Card, 'lines'>) => sum(c.lines.map((l) => l.totalCents));
 export const cardPaid = (c: Pick<Card, 'payments'>) => sum(c.payments.map((p) => p.cents));
@@ -140,17 +146,6 @@ export function receive(card: Card, cents: number, date: string, paymentId: stri
 export function postpone(card: Card, to: string, date: string): Card {
   if (to === card.dueDate) return card;
   return { ...card, dueDate: to, moves: [...card.moves, { from: card.dueDate, to, date }] };
-}
-
-/** O que o cliente costuma levar: o tipo mais recente de cada produto. */
-export function usualItems(cards: Card[]): Line[] {
-  const latest = new Map<string, Line>();
-  for (const card of [...cards].sort((a, b) => b.purchaseDate.localeCompare(a.purchaseDate)))
-    for (const line of card.lines) {
-      const key = line.productId ?? normalize(line.name);
-      if (line.detail && !latest.has(key)) latest.set(key, line);
-    }
-  return [...latest.values()];
 }
 
 /** Tipos já usados para um produto: primeiro os deste cliente, depois os mais vendidos. */
@@ -201,6 +196,13 @@ export function groupRoute(entries: DueEntry[]): CityRoute[] {
         byName(a.customer, b.customer),
     );
   return [...groups.values()].sort((a, b) => byName(a.city, b.city));
+}
+
+/** Quem foi repassado e ainda deve: cidades de A a Z e, em cada uma, quem volta primeiro em cima. */
+export function groupMoved(entries: DueEntry[]): CityRoute[] {
+  const groups = groupRoute(entries.filter((e) => e.card.moves.length)).sort((a, b) => byName(a.city, b.city));
+  for (const g of groups) g.entries.sort((a, b) => a.card.dueDate.localeCompare(b.card.dueDate) || byName(a.customer, b.customer));
+  return groups;
 }
 
 /** Junta as cobranças seguidas da mesma rua. Espera a lista já ordenada por groupRoute. */

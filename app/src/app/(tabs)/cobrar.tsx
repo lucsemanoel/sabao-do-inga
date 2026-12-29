@@ -7,7 +7,7 @@ import { DueRow } from '../../components/DueRow';
 import { Body, Btn, Chip, Empty, Header, IconBtn, Panel, s, Sheet, T, Tap } from '../../components/ui';
 import { addDays, byStreet, cardLeft, formatMoney, groupRoute, longDate, plural, weekday } from '../../lib/domain';
 import { askForReminders, remindersAllowed } from '../../lib/reminders';
-import { useData, useStore, useToday } from '../../lib/store';
+import { useData, useToday } from '../../lib/store';
 import { color, MAX_WIDTH } from '../../lib/theme';
 import { showToast } from '../../lib/ui-store';
 
@@ -88,7 +88,6 @@ function ReminderAsk() {
 
 export default function Cobrar() {
   const today = useToday();
-  const demo = useStore((x) => x.demo);
   const { open, cards, cities } = useData();
   const [picked, setPicked] = useState<string | null>(null);
   const [cityId, setCityId] = useState<string | null>(null);
@@ -119,7 +118,7 @@ export default function Cobrar() {
       <Header
         mascot
         title={isToday ? 'Cobrar hoje' : 'Próximos dias'}
-        subtitle={`${longDate(day)}${demo ? ' · dados de exemplo' : ''}`}
+        subtitle={longDate(day)}
         right={<IconBtn icon="calendar" label="Escolher no calendário" tint="#fff" bg="#ffffff22" onPress={() => setCalendar(true)} />}
       >
         <View>

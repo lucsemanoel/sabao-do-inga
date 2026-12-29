@@ -99,7 +99,7 @@ function Postpone({ entry, onClose }: { entry: DueEntry; onClose: () => void }) 
   const confirm = () => {
     write({ kind: 'card', data: postpone(card, date, today) });
     buzz.success();
-    showToast(`${customer.name} ficou para ${formatDate(date)}`, () => write({ kind: 'card', data: card }));
+    showToast(`${customer.name} foi para Repasse: voltar em ${formatDate(date)}`, () => write({ kind: 'card', data: card }));
     onClose();
   };
   return (

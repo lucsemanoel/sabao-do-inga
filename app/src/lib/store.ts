@@ -2,11 +2,10 @@ import { useMemo } from 'react';
 import { randomUUID } from 'expo-crypto';
 import { create } from 'zustand';
 import {
-  byName, openEntries, SEED_PRODUCTS, toISO,
+  byName, newestFirst, openEntries, SEED_PRODUCTS, toISO,
   type Card, type City, type Customer, type Product,
 } from './domain';
-import { demoRecords } from './demo';
-import { eraseDeleted, hasLeftovers } from './records';
+import { dropExamples, eraseDeleted, hasLeftovers } from './records';
 import * as storage from './storage';
 import type { Kind, Rec } from './storage.types';
 
@@ -18,7 +17,6 @@ const keyOf = (r: { kind: Kind; id: string }) => `${r.kind}/${r.id}`;
 type State = {
   records: Map<string, Rec>;
   today: string;
-  demo: boolean;
   reminderHour: number;
 };
 
@@ -28,6 +26,13 @@ const seeds = (): Rec[] =>
 
 function initial(): State {
   let list = storage.loadRecords();
+  // Versões antigas tinham clientes de exemplo: saem sozinhos, e o que a pessoa cadastrou fica.
+  if (storage.getMeta('demo')) {
+    list = dropExamples(list);
+    storage.clearRecords();
+    storage.saveRecords(list);
+    storage.setMeta('demo', null);
+  }
   if (!list.length) {
     list = seeds();
     storage.saveRecords(list);
@@ -42,7 +47,6 @@ function initial(): State {
   return {
     records: new Map(list.map((r) => [keyOf(r), r])),
     today: toISO(new Date()),
-    demo: storage.getMeta('demo') === '1',
     reminderHour: Number(storage.getMeta('reminderHour') ?? 7),
   };
 }
@@ -80,15 +84,6 @@ export function setReminderHour(reminderHour: number) {
   storage.setMeta('reminderHour', String(reminderHour));
   useStore.setState({ reminderHour });
 }
-
-const replaceAll = (list: Rec[], demo: boolean) => {
-  storage.clearRecords();
-  storage.saveRecords(list);
-  storage.setMeta('demo', demo ? '1' : null);
-  useStore.setState({ records: new Map(list.map((r) => [keyOf(r), r])), demo });
-};
-export const startDemo = () => replaceAll([...seeds(), ...demoRecords(useStore.getState().today)], true);
-export const leaveDemo = () => replaceAll(seeds(), false);
 
 /** Traz de volta o que está na cópia. O que foi cadastrado depois dela continua no app. */
 export function restore(copy: Omit<Rec, 'dirty'>[]) {
@@ -130,7 +125,7 @@ const mapById = <T extends { id: string }>(list: T[]) => new Map(list.map((i) =>
 function derive(records: Map<string, Rec>) {
   const cities = listOf(records, 'city').sort(byName);
   const customers = listOf(records, 'customer').sort(byName);
-  const cards = listOf(records, 'card').sort((a, b) => b.purchaseDate.localeCompare(a.purchaseDate));
+  const cards = listOf(records, 'card').sort(newestFirst);
   const cityById = mapById(cities);
   const customerById = mapById(customers);
   return {

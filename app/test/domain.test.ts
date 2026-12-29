@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as d from '../src/lib/domain.ts';
-import { eraseDeleted, hasLeftovers } from '../src/lib/records.ts';
+import { dropExamples, eraseDeleted, hasLeftovers } from '../src/lib/records.ts';
 import { decodeBackup, encodeBackup } from '../src/lib/backup-format.ts';
 
 const line = (over: Partial<d.Line> = {}): d.Line =>
@@ -64,7 +64,6 @@ test('lembra o tipo que o cliente usa', () => {
     card({ purchaseDate: '2026-12-01', lines: [line({ detail: 'Ariel' })] }),
     ...Array.from({ length: 5 }, () => card({ customerId: 'outro', lines: [line({ detail: 'Coco' })] })),
   ];
-  assert.deepEqual(d.usualItems(cards.slice(0, 2)).map(d.lineLabel), ['Sabão Ariel']);
   assert.equal(d.detailSuggestions(cards, 'p-sabao', 'u').at(-1), 'Coco');
   assert.equal(d.detailSuggestions(cards, 'p-sabao')[0], 'Coco');
 });
@@ -118,4 +117,34 @@ test('excluir apaga os dados e deixa só o id', () => {
   assert.equal(hasLeftovers(eraseDeleted(rec)), false);
   const kept = { ...rec, deleted: false };
   assert.equal(eraseDeleted(kept), kept);
+});
+
+test('cartão novo fica em cima, mesmo com outro feito no mesmo dia', () => {
+  const list = [card({ id: 'antigo', purchaseDate: '2026-10-01' }), card({ id: 'manha', createdAt: 1 }), card({ id: 'tarde', createdAt: 2 })];
+  assert.deepEqual(list.sort(d.newestFirst).map((c) => c.id), ['tarde', 'manha', 'antigo']);
+});
+
+test('tira os clientes de exemplo e mantém o que foi cadastrado de verdade', () => {
+  const rec = (kind: 'city' | 'customer' | 'card' | 'product', id: string, data: object = {}) =>
+    ({ kind, id, data: { id, ...data }, updatedAt: 1, deleted: false, dirty: false });
+  const left = dropExamples([
+    rec('product', 'p-sabao'),
+    rec('city', 'demo-c1'), rec('city', 'demo-c2'), rec('city', 'minha'),
+    rec('customer', 'demo-u1', { cityId: 'demo-c1' }), rec('customer', 'ana', { cityId: 'demo-c2' }),
+    rec('card', 'demo-k1', { customerId: 'demo-u1' }), rec('card', 'teste', { customerId: 'demo-u1' }), rec('card', 'da-ana', { customerId: 'ana' }),
+  ]);
+  assert.deepEqual(left.map((r) => r.id), ['p-sabao', 'demo-c2', 'minha', 'ana', 'da-ana']);
+  assert.equal(left[1]!.dirty, true);
+});
+
+test('repasse mostra só quem foi repassado e ainda deve, por cidade e data de volta', () => {
+  const entry = (id: string, city: string, over: Partial<d.Card>) =>
+    ({ card: card({ id, ...over }), customer: customer({ id, name: id }), city: { id: city, name: city } });
+  const moves = [{ from: '2026-12-20', to: '2027-01-05', date: '2026-12-20' }];
+  const groups = d.groupMoved([
+    entry('sem-repasse', 'Ingá', {}),
+    entry('depois', 'Ingá', { moves, dueDate: '2027-01-09' }), entry('antes', 'Ingá', { moves, dueDate: '2027-01-05' }),
+    entry('outra', 'Alagoa Grande', { moves, dueDate: '2027-01-20' }),
+  ]);
+  assert.deepEqual(groups.map((g) => [g.city.name, g.entries.map((e) => e.card.id)]), [['Alagoa Grande', ['outra']], ['Ingá', ['antes', 'depois']]]);
 });

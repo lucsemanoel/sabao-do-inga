@@ -69,19 +69,16 @@ export function Calendar({ value, onChange, min }: { value: string; onChange: (i
 export function DateField({ label, value, onChange }: { label: string; value: string; onChange: (iso: string) => void }) {
   const [open, setOpen] = useState(false);
   return (
-    <View style={{ gap: 5, flex: 1 }}>
-      <T v="small" c={color.muted}>{label}</T>
-      <Tap onPress={() => setOpen(true)} label={`${label}: ${formatDate(value)}`} style={c.field}>
-        <View style={{ flex: 1 }}>
-          <T v="strong">{formatDate(value)}</T>
-          <T v="small" c={color.muted}>{weekday(value)}</T>
-        </View>
-        <Ionicons name="calendar-outline" size={20} color={color.blue} />
+    <>
+      <Tap onPress={() => setOpen(true)} label={`${label}: ${formatDate(value)}`} style={s.cardRow}>
+        <T v="small" c={color.muted} style={s.cardLabel}>{label}</T>
+        <T v="strong" style={{ flex: 1, fontSize: 17, paddingLeft: 4 }}>{formatDate(value)}</T>
+        <Ionicons name="chevron-down" size={20} color={color.muted} />
       </Tap>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
         <Calendar value={value} onChange={(iso) => { onChange(iso); setOpen(false); }} />
       </Sheet>
-    </View>
+    </>
   );
 }
 
@@ -91,8 +88,4 @@ const c = StyleSheet.create({
   today: { backgroundColor: color.blueSoft },
   on: { backgroundColor: color.blue },
   count: { fontSize: 12, lineHeight: 14 },
-  field: {
-    flexDirection: 'row', alignItems: 'center', minHeight: 58, borderRadius: 12, borderWidth: 1.5,
-    borderColor: color.line, paddingHorizontal: 12, backgroundColor: color.surface,
-  },
 });

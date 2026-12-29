@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import * as storage from './storage';
 import type { Rec } from './storage.types';
-import { applyRemote, dirtyRecords, leaveDemo, markSent, useStore } from './store';
+import { applyRemote, dirtyRecords, markSent, useStore } from './store';
 
 type SyncState = {
   account: { url: string; login: string } | null;
@@ -57,7 +57,7 @@ export function syncNow(): Promise<void> {
 async function run() {
   const { account } = useSync.getState();
   const token = storage.getToken();
-  if (!account || !token || useStore.getState().demo) return;
+  if (!account || !token) return;
   useSync.setState({ status: 'syncing', error: null });
   try {
     for (;;) {
@@ -98,7 +98,6 @@ export async function signIn(rawUrl: string, login: string, password: string): P
   const previous = storage.getMeta('owner');
   if (previous && previous !== owner)
     return 'Este celular já tem os dados de outra conta. Entre com a mesma conta de antes.';
-  if (useStore.getState().demo) leaveDemo();
   storage.setMeta('owner', owner);
   storage.setToken(session.token);
   const account = { url, login: login.trim() };

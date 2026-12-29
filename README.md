@@ -18,6 +18,7 @@ O app substitui o cartão de papel: guarda clientes e compras no celular, funcio
 | Próximos dias              | Faixa com 14 dias e calendário que mostra quantas cobranças há em cada data                                     |
 | Receber                    | Pagamento total ou em partes; o que falta pode ganhar uma nova data                                             |
 | Repassar                   | Muda o dia da cobrança, guarda o histórico e sugere o próximo dia em que já há rota naquela cidade              |
+| Aba Repasse                | Junta quem foi repassado, por cidade, com o dia em que não pagou e o dia de voltar                              |
 | Arrastar e desfazer        | Arrastar o cliente para a direita recebe, para a esquerda repassa; as duas ações podem ser desfeitas            |
 | Avisos no celular          | Notificação local nos dias de cobrança, na hora escolhida, sem precisar de internet                             |
 | Cidades e clientes         | Tela inicial com busca e lista de A a Z; cadastro com endereço, telefone, CPF e final do cartão do Bolsa Família              |
@@ -28,13 +29,12 @@ O app substitui o cartão de papel: guarda clientes e compras no celular, funcio
 | Resumo                     | Total a receber, recebido no mês, atrasos e valor por cidade                                                    |
 | Cópia em arquivo           | Salva todos os dados em um arquivo e traz de volta                                                              |
 | Sincronização              | Opcional: envia as mudanças ao servidor quando há internet e recebe as de outro aparelho                        |
-| Dados de exemplo           | Clientes inventados para conhecer o app; nunca são enviados ao servidor                                         |
 
 ---
 
 ## Screenshots
 
-As telas usam os dados de exemplo do próprio app.
+Os clientes que aparecem nas telas são inventados.
 
 | Cidades | Cobrar hoje | Repassar | Cliente | Nova compra |
 | ------- | ----------- | -------- | ------- | ----------- |
@@ -64,7 +64,7 @@ O token vai no cabeçalho `Authorization: Bearer <token>`.
 │   ├── assets/                 # Logo, mascote e ícones
 │   ├── src/
 │   │   ├── app/                # Telas (Expo Router)
-│   │   │   ├── (tabs)/         # Cidades (tela inicial), Cobrar e Resumo
+│   │   │   ├── (tabs)/         # Cidades (tela inicial), Cobrar, Repasse e Resumo
 │   │   │   ├── cidade/[id].tsx # Clientes de uma cidade
 │   │   │   ├── cliente/[id].tsx
 │   │   │   ├── venda.tsx       # Cadastro de cliente e cartão

@@ -38,7 +38,6 @@ function Reminders() {
 }
 
 function FileCopy() {
-  const demo = useStore((x) => x.demo);
   const save = async () => {
     const { records, today } = useStore.getState();
     try {
@@ -63,21 +62,14 @@ function FileCopy() {
     <Panel>
       <T v="heading">Cópia em arquivo</T>
       <T c={color.muted}>Guarde no Google Drive ou onde quiser. O arquivo tem os dados dos clientes, então não mande para outras pessoas.</T>
-      {demo ? (
-        <T c={color.orange}>Apague os dados de exemplo no Resumo para usar a cópia.</T>
-      ) : (
-        <>
-          <Btn title="Salvar uma cópia agora" icon="download-outline" onPress={() => void save()} />
-          <Btn title="Voltar uma cópia guardada" icon="folder-open-outline" tone="plain" onPress={() => void bring()} />
-        </>
-      )}
+      <Btn title="Salvar uma cópia agora" icon="download-outline" onPress={() => void save()} />
+      <Btn title="Voltar uma cópia guardada" icon="folder-open-outline" tone="plain" onPress={() => void bring()} />
     </Panel>
   );
 }
 
 function Account() {
   const { account, status, error, lastSync } = useSync();
-  const demo = useStore((x) => x.demo);
   const pending = useStore((x) => [...x.records.values()].filter((r) => r.dirty).length);
   const [url, setUrl] = useState(process.env.EXPO_PUBLIC_API_URL ?? '');
   const [login, setLogin] = useState('');
@@ -114,17 +106,11 @@ function Account() {
       <T c={color.muted}>
         O app funciona sem isso. Com a conta ligada, os clientes não se perdem se o celular quebrar e aparecem em outro aparelho.
       </T>
-      {demo ? (
-        <T c={color.orange}>Apague os dados de exemplo no Resumo antes de ligar a cópia.</T>
-      ) : (
-        <>
-          <Field label="Endereço do servidor" value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://..." />
-          <Field label="Usuário" value={login} onChangeText={setLogin} autoCapitalize="none" autoCorrect={false} />
-          <Field label="Senha" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />
-          {!!(message || error) && <T v="strong" c={color.red}>{message || error}</T>}
-          <Btn title={busy ? 'Entrando...' : 'Ligar cópia'} disabled={busy || !url.trim() || !login.trim() || !password} onPress={enter} />
-        </>
-      )}
+      <Field label="Endereço do servidor" value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://..." />
+      <Field label="Usuário" value={login} onChangeText={setLogin} autoCapitalize="none" autoCorrect={false} />
+      <Field label="Senha" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />
+      {!!(message || error) && <T v="strong" c={color.red}>{message || error}</T>}
+      <Btn title={busy ? 'Entrando...' : 'Ligar cópia'} disabled={busy || !url.trim() || !login.trim() || !password} onPress={enter} />
     </Panel>
   );
 }

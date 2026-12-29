@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState, type ComponentProps, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
-  KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import Animated, { SlideInDown, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -118,23 +118,33 @@ export function Panel({ children, style }: { children: ReactNode; style?: StyleP
 }
 
 export function Field({
-  label, hideLabel, inputStyle, ref, ...props
+  label, hideLabel, grow, inline, inputStyle, ref, ...props
 }: Omit<ComponentProps<typeof TextInput>, 'style' | 'ref'> & {
-  label: string; hideLabel?: boolean; inputStyle?: StyleProp<TextStyle>; ref?: Ref<ComponentRef<typeof TextInput>>;
+  label: string; hideLabel?: boolean;
+  /** Abre outra linha quando o texto não cabe. O Enter não quebra linha. */
+  grow?: boolean;
+  /** Nome e texto na mesma linha, como no cartão de papel. */
+  inline?: boolean; inputStyle?: StyleProp<TextStyle>; ref?: Ref<ComponentRef<typeof TextInput>>;
 }) {
   const [focused, setFocused] = useState(false);
   return (
-    <View style={{ gap: 5, flexShrink: 1 }}>
-      {!hideLabel && <T v="small" c={focused ? color.blue : color.muted}>{label}</T>}
+    <View style={inline ? s.cardRow : { gap: 5, flexShrink: 1 }}>
+      {!hideLabel && (
+        <T v="small" c={focused ? color.blue : color.muted} style={inline && s.cardLabel}>{label}</T>
+      )}
       <TextInput
         ref={ref}
         accessibilityLabel={label}
         placeholderTextColor="#74879A"
         maxFontSizeMultiplier={1.3}
         {...props}
+        {...(grow && {
+          multiline: true, numberOfLines: Platform.OS === 'web' ? 1 : undefined, submitBehavior: 'blurAndSubmit', returnKeyType: 'done', scrollEnabled: false,
+          onChangeText: (value: string) => props.onChangeText?.(value.replace(/\s*\n\s*/g, ' ')),
+        })}
         onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); props.onBlur?.(e); }}
-        style={[s.input, focused && s.inputOn, inputStyle]}
+        style={[s.input, grow && s.inputGrow, focused && s.inputOn, inline && s.inputInline, inputStyle]}
       />
     </View>
   );
@@ -145,15 +155,15 @@ const centsText = (cents: number) =>
 
 /** Digita só os números: 5000 vira 50,00. */
 export function MoneyField({
-  label, hideLabel, cents, onChange, autoFocus,
-}: { label: string; hideLabel?: boolean; cents: number; onChange: (cents: number) => void; autoFocus?: boolean }) {
+  label, hideLabel, placeholder = '0,00', cents, onChange, autoFocus,
+}: { label: string; hideLabel?: boolean; placeholder?: string; cents: number; onChange: (cents: number) => void; autoFocus?: boolean }) {
   return (
     <Field
       label={label}
       hideLabel={hideLabel}
       autoFocus={autoFocus}
       value={cents ? centsText(cents) : ''}
-      placeholder="0,00"
+      placeholder={placeholder}
       keyboardType="number-pad"
       inputMode="numeric"
       onChangeText={(value) => onChange(Number(digits(value).slice(0, 8)))}
@@ -212,8 +222,8 @@ export function Header({
           {back && <IconBtn icon="arrow-back" label="Voltar" onPress={goBack} tint="#fff" bg="#ffffff22" />}
           {mascot && <Mascot />}
           <View style={{ flex: 1 }}>
-            <T v="title" c="#fff" numberOfLines={1} accessibilityRole="header">{title}</T>
-            {!!subtitle && <T v="small" c="#C5DDF1" numberOfLines={1}>{subtitle}</T>}
+            <T v="title" c="#fff" accessibilityRole="header">{title}</T>
+            {!!subtitle && <T v="small" c="#C5DDF1">{subtitle}</T>}
           </View>
           {right}
         </View>
@@ -278,6 +288,19 @@ export const s = StyleSheet.create({
   input: {
     minHeight: 50, borderRadius: 12, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.surface,
     paddingHorizontal: 14, fontFamily: font.body, fontSize: 17, color: color.ink, width: '100%',
+  },
+  paper: { backgroundColor: color.paper, borderRadius: 18, borderWidth: 2, borderColor: '#C9D8E3', padding: 14 },
+  cardRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderBottomWidth: 1, borderBottomColor: color.line,
+  },
+  cardLabel: { fontFamily: font.strong, fontSize: 13, textTransform: 'uppercase' },
+  inputInline: {
+    flex: 1, width: 'auto', minWidth: 0, borderWidth: 0, paddingHorizontal: 4, backgroundColor: 'transparent', fontFamily: font.strong,
+  },
+  inputGrow: {
+    paddingVertical: 12, textAlignVertical: 'center',
+    // No navegador, o campo só cresce com esta regra do CSS.
+    ...(Platform.OS === 'web' && ({ fieldSizing: 'content', resize: 'none' } as object)),
   },
   inputOn: { borderColor: color.blue, backgroundColor: '#F6FAFE' },
   search: {

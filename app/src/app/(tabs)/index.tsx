@@ -6,7 +6,7 @@ import { CitySheet } from '../../components/CitySheet';
 import { Logo } from '../../components/Logo';
 import { Body, Btn, Empty, Header, matches, Panel, s, Search, T, Tag, Tap } from '../../components/ui';
 import { cardLeft, formatMoney, plural } from '../../lib/domain';
-import { startDemo, useData, useToday } from '../../lib/store';
+import { useData, useToday } from '../../lib/store';
 import { useSync } from '../../lib/sync';
 import { color } from '../../lib/theme';
 
@@ -16,7 +16,6 @@ function Welcome({ onCreate }: { onCreate: () => void }) {
       <Logo height={130} />
       <T c={color.muted} style={{ textAlign: 'center' }}>Crie a primeira cidade e cadastre os clientes dela.</T>
       <Btn title="Criar cidade" icon="add" onPress={onCreate} />
-      <Btn title="Ver com dados de exemplo" tone="plain" onPress={startDemo} />
     </Panel>
   );
 }

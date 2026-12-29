@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { FadeIn, FadeOutRight, LinearTransition } from 'react-native-reanimated';
 import { writeMessage } from '../lib/contact';
-import { cardLeft, cardPaid, cardTotal, daysBetween, formatDate, formatMoney, plural, type DueEntry } from '../lib/domain';
+import { cardLeft, cardPaid, cardTotal, daysBetween, formatDate, formatMoney, plural, weekday, type DueEntry } from '../lib/domain';
 import { useToday } from '../lib/store';
 import { color } from '../lib/theme';
 import { openPostpone, openReceive } from '../lib/ui-store';
@@ -19,14 +19,14 @@ const Hint = ({ text, icon, bg, right }: { text: string; icon: 'checkmark-circle
 );
 
 /** Uma cobrança. Arrastar para a direita recebe; para a esquerda repassa. */
-export function DueRow({ entry, showCity }: { entry: DueEntry; showCity?: boolean }) {
+export function DueRow({ entry, showCity, showMove }: { entry: DueEntry; showCity?: boolean; showMove?: boolean }) {
   const today = useToday();
   const swipe = useRef<SwipeableMethods>(null);
   const { card, customer, city } = entry;
   const late = daysBetween(card.dueDate, today);
   const paid = cardPaid(card);
   const moved = card.moves.at(-1);
-  const hasTags = late > 0 || !!moved || paid > 0 || !!customer.bolsaFinal;
+  const hasTags = late > 0 || (!!moved && !showMove) || paid > 0 || !!customer.bolsaFinal;
   const address = [customer.street, customer.number].filter(Boolean).join(', ');
 
   return (
@@ -60,9 +60,16 @@ export function DueRow({ entry, showCity }: { entry: DueEntry; showCity?: boolea
             </View>
             <T v="heading" c={late > 0 ? color.red : color.ink}>{formatMoney(cardLeft(card))}</T>
           </Pressable>
+          {showMove && moved && (
+            <View>
+              <T c={color.muted}>{`Era para ${weekday(card.moves[0]!.from)}, ${formatDate(card.moves[0]!.from)}`}</T>
+              <T v="strong" c={late > 0 ? color.red : color.orange}>{`Voltar ${weekday(card.dueDate)}, ${formatDate(card.dueDate)}`}</T>
+              {card.moves.length > 1 && <T v="small" c={color.muted}>{`Já foi repassado ${card.moves.length} vezes`}</T>}
+            </View>
+          )}
           {hasTags && <View style={s.wrap}>
             {late > 0 && <Tag tone="red">{`Atrasado ${plural(late, 'dia', 'dias')}`}</Tag>}
-            {moved && <Tag tone="orange">{`Repassado do dia ${formatDate(moved.from)}`}</Tag>}
+            {moved && !showMove && <Tag tone="orange">{`Repassado do dia ${formatDate(moved.from)}`}</Tag>}
             {paid > 0 && <Tag tone="green">{`Pagou ${formatMoney(paid)} de ${formatMoney(cardTotal(card))}`}</Tag>}
             {!!customer.bolsaFinal && <Tag>{`Bolsa Família final ${customer.bolsaFinal}`}</Tag>}
           </View>}

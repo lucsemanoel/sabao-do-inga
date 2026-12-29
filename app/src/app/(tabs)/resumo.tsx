@@ -3,9 +3,8 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import { Body, Btn, Header, Panel, s, T, Tap } from '../../components/ui';
 import { formatMoney, groupRoute, plural } from '../../lib/domain';
-import { leaveDemo, useData, useStore, useToday } from '../../lib/store';
+import { useData, useToday } from '../../lib/store';
 import { color } from '../../lib/theme';
-import { askConfirm } from '../../lib/ui-store';
 
 const Row = ({ label, value, tint = color.ink }: { label: string; value: string; tint?: string }) => (
   <View style={[s.row, { justifyContent: 'space-between' }]}>
@@ -16,7 +15,6 @@ const Row = ({ label, value, tint = color.ink }: { label: string; value: string;
 
 export default function Resumo() {
   const today = useToday();
-  const demo = useStore((x) => x.demo);
   const { open, cards } = useData();
   const routes = groupRoute(open).sort((a, b) => b.cents - a.cents);
   const total = (list: { cents: number }[]) => list.reduce((n, x) => n + x.cents, 0);
@@ -30,18 +28,6 @@ export default function Resumo() {
         <T v="hero" c="#fff">{formatMoney(total(routes))}</T>
       </Header>
       <Body>
-        {demo && (
-          <Panel style={{ backgroundColor: color.orangeSoft }}>
-            <T>Você está vendo dados de exemplo. Para usar de verdade, apague o exemplo e comece do zero.</T>
-            <Btn
-              compact tone="warn" title="Apagar o exemplo"
-              onPress={() => askConfirm({
-                title: 'Apagar o exemplo?', message: 'Tudo que está no app agora será apagado, até o que você cadastrou junto com o exemplo.',
-                action: 'Apagar e começar', danger: true, onConfirm: leaveDemo,
-              })}
-            />
-          </Panel>
-        )}
         <Panel>
           <Row label="Recebido neste mês" value={formatMoney(received)} tint={color.green} />
           <Row label="Em atraso" value={formatMoney(late)} tint={late ? color.red : color.ink} />

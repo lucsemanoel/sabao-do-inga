@@ -76,6 +76,13 @@ test('tipos para escolher: os deste cliente primeiro, sem repetir os iniciais', 
   assert.deepEqual(d.detailOptions(cards, 'p-rodo'), []);
 });
 
+test('mudar um produto de lugar grava só as posições que mudaram', () => {
+  const list = ['a', 'b', 'c', 'd'].map((id, order): d.Product => ({ id, name: id, priceCents: 100, order }));
+  const moved = d.moveProduct(list, 3, 1);
+  assert.deepEqual(moved.map((p) => [p.id, p.order]), [['d', 1], ['b', 2], ['c', 3]]);
+  assert.deepEqual(d.moveProduct(list, 2, 2), []);
+});
+
 test('recebido soma por mês, do mais novo para o mais antigo', () => {
   const pay = (id: string, date: string, cents: number) => ({ id, date, cents });
   const months = d.receivedByMonth(

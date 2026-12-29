@@ -171,6 +171,13 @@ export function detailOptions(cards: Card[], productId: string, customerId?: str
   return [...seen.values()].sort((a, b) => b.score - a.score).slice(0, 12).map((i) => i.text);
 }
 
+/** Muda um produto de lugar. Devolve só os que ficaram com outra posição, para gravar. */
+export function moveProduct(products: Product[], from: number, to: number): Product[] {
+  const list = [...products];
+  list.splice(to, 0, ...list.splice(from, 1));
+  return list.map((p, order) => ({ ...p, order })).filter((p) => products.find((x) => x.id === p.id)!.order !== p.order);
+}
+
 /** O produto da lista que começa o texto: "Sabão Ariel" usa o preço do Sabão. */
 export function productFor(products: Product[], text: string): Product | undefined {
   const name = `${normalize(text)} `;

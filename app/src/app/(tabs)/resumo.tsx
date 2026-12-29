@@ -58,7 +58,8 @@ export default function Resumo() {
             ))}
           </Panel>
         )}
-        <Btn title="Avisos e cópia dos dados" icon="settings-outline" tone="plain" onPress={() => router.push('/ajustes')} />
+        <Btn title="Hora e toque do aviso" icon="notifications-outline" tone="plain" onPress={() => router.push('/avisos')} />
+        <Btn title="Cópia dos dados" icon="save-outline" tone="plain" onPress={() => router.push('/ajustes')} />
       </Body>
     </View>
   );

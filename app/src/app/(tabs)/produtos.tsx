@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import { View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEffect, useRef, useState } from 'react';
+import { PanResponder, Platform, StyleSheet, View } from 'react-native';
 import { Body, Btn, Field, Header, MoneyField, Panel, Sheet, T, Tap } from '../../components/ui';
-import { formatMoney, type Product } from '../../lib/domain';
+import { formatMoney, moveProduct, type Product } from '../../lib/domain';
 import { newId, useData, write } from '../../lib/store';
 import { color } from '../../lib/theme';
-import { showToast } from '../../lib/ui-store';
+import { buzz, showToast } from '../../lib/ui-store';
 
 function ProductForm({ product, isNew, onClose }: { product: Product; isNew: boolean; onClose: () => void }) {
   const [name, setName] = useState(product.name);
@@ -32,6 +33,68 @@ function ProductForm({ product, isNew, onClose }: { product: Product; isNew: boo
   );
 }
 
+const ROW = 58;
+
+type Move = { start: () => void; move: (dy: number) => void; drop: (dy: number) => void; cancel: () => void };
+
+/** Os três risquinhos. O gesto é criado uma vez só: a lista se redesenha enquanto o dedo anda. */
+function Handle({ label, ...on }: Move & { label: string }) {
+  const latest = useRef<Move>(on);
+  useEffect(() => { latest.current = on; });
+  const [pan] = useState(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: () => latest.current.start(),
+    onPanResponderMove: (_, g) => latest.current.move(g.dy),
+    onPanResponderRelease: (_, g) => latest.current.drop(g.dy),
+    onPanResponderTerminate: () => latest.current.cancel(),
+  }));
+  return (
+    <View {...pan.panHandlers} accessibilityLabel={label} style={v.handle}>
+      <Ionicons name="reorder-three" size={28} color={color.muted} />
+    </View>
+  );
+}
+
+/** A lista de produtos. Segurar nos três risquinhos e arrastar muda a ordem, aqui e no cartão. */
+function ProductList({ products, onEdit }: { products: Product[]; onEdit: (p: Product) => void }) {
+  const [drag, setDrag] = useState<{ from: number; dy: number } | null>(null);
+  const target = (from: number, dy: number) => Math.min(products.length - 1, Math.max(0, from + Math.round(dy / ROW)));
+  const to = drag && target(drag.from, drag.dy);
+  const shift = (i: number) => {
+    if (!drag || to === null) return 0;
+    if (i === drag.from) return drag.dy;
+    if (i > drag.from && i <= to) return -ROW;
+    if (i < drag.from && i >= to) return ROW;
+    return 0;
+  };
+  return (
+    <Panel style={{ gap: 0, paddingVertical: 6, paddingRight: 4 }}>
+      {products.map((p, i) => {
+        const held = drag?.from === i;
+        return (
+          <View key={p.id} style={[v.row, { transform: [{ translateY: shift(i) }] }, held && v.held]}>
+            <Tap label={`Editar ${p.name}`} onPress={() => onEdit(p)} style={v.product}>
+              <T style={{ flex: 1 }} numberOfLines={2}>{p.name}</T>
+              <T v="strong">{formatMoney(p.priceCents)}</T>
+            </Tap>
+            <Handle
+              label={`Mover ${p.name}`}
+              start={() => { buzz.tap(); setDrag({ from: i, dy: 0 }); }}
+              move={(dy) => setDrag({ from: i, dy })}
+              drop={(dy) => {
+                write(...moveProduct(products, i, target(i, dy)).map((data) => ({ kind: 'product' as const, data })));
+                setDrag(null);
+              }}
+              cancel={() => setDrag(null)}
+            />
+          </View>
+        );
+      })}
+    </Panel>
+  );
+}
+
 export default function Produtos() {
   const { products } = useData();
   const [editing, setEditing] = useState<Product | null>(null);
@@ -39,16 +102,9 @@ export default function Produtos() {
   const close = () => setEditing(null);
   return (
     <View style={{ flex: 1 }}>
-      <Header mascot title="Produtos e preços" subtitle="Toque para mudar" />
+      <Header mascot title="Produtos e preços" subtitle="Toque para mudar. Arraste ≡ para ordenar." />
       <Body>
-        <Panel style={{ gap: 0, paddingVertical: 6 }}>
-          {products.map((p) => (
-            <Tap key={p.id} label={`Editar ${p.name}`} onPress={() => setEditing(p)} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 54 }}>
-              <T style={{ flex: 1 }}>{p.name}</T>
-              <T v="strong">{formatMoney(p.priceCents)}</T>
-            </Tap>
-          ))}
-        </Panel>
+        <ProductList products={products} onEdit={setEditing} />
         <Btn
           title="Novo produto" icon="add" tone="plain"
           onPress={() => setEditing({ id: newId(), name: '', priceCents: 0, order: Math.max(0, ...products.map((p) => p.order)) + 1 })}
@@ -60,3 +116,14 @@ export default function Produtos() {
     </View>
   );
 }
+
+const v = StyleSheet.create({
+  row: { height: ROW, flexDirection: 'row', alignItems: 'center' },
+  held: { zIndex: 1, backgroundColor: color.blueSoft, borderRadius: 12 },
+  product: { flex: 1, height: ROW, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  handle: {
+    width: 48, height: ROW, alignItems: 'center', justifyContent: 'center',
+    // No navegador do celular, sem isto a página rola em vez de arrastar.
+    ...(Platform.OS === 'web' && ({ touchAction: 'none', cursor: 'grab', userSelect: 'none' } as object)),
+  },
+});

@@ -14,19 +14,19 @@ O app substitui o cartão de papel: guarda clientes e compras no celular, funcio
 
 | Funcionalidade             | Descrição                                                                                                       |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Rota do dia                | Quem cobrar hoje, por cidade e rua, com total, barra do que já foi recebido e lista de atrasados                |
+| Rota do dia                | Mês inteiro com as cobranças de cada dia; quem cobrar, por cidade e rua, com total, barra do que já foi recebido e lista de atrasados                |
 | Próximos dias              | Faixa com 14 dias e calendário que mostra quantas cobranças há em cada data                                     |
 | Receber                    | Pagamento total ou em partes; o que falta pode ganhar uma nova data                                             |
 | Repassar                   | Muda o dia da cobrança, guarda o histórico e sugere o próximo dia em que já há rota naquela cidade              |
 | Aba Repasse                | Junta quem foi repassado, por cidade, com o dia em que não pagou e o dia de voltar                              |
 | Arrastar e desfazer        | Arrastar o cliente para a direita recebe, para a esquerda repassa; as duas ações podem ser desfeitas            |
-| Avisos no celular          | Notificação local nos dias de cobrança, na hora escolhida, sem precisar de internet                             |
+| Avisos no celular          | Notificação local nos dias de cobrança, na hora e com o toque escolhidos, sem precisar de internet                             |
 | Cidades e clientes         | Tela inicial com busca e lista de A a Z; cadastro com endereço, telefone, CPF e final do cartão do Bolsa Família              |
 | Ficha do cliente           | É o próprio cartão, como o de papel; o mais novo fica em cima e, com tudo pago, aparece um em branco |
 | Cartão de compra           | Escreve a quantidade no quadradinho e o valor aparece sozinho; o valor também pode ser digitado; vencimento padrão de 30 dias                  |
 | Tipo do produto            | Anota qual sabão ou amaciante o cliente usa: toca no quadradinho ao lado do nome e escolhe ou escreve |
 | Mensagem no WhatsApp       | Texto pronto conforme o vencimento, que pode ser mudado antes de abrir o WhatsApp                               |
-| Produtos e preços          | Inclui, altera e remove produtos; cartões já salvos mantêm o preço antigo                                       |
+| Produtos e preços          | Inclui, altera, remove e arrasta para mudar a ordem; cartões já salvos mantêm o preço antigo                                       |
 | Resumo                     | Total a receber, recebido, em atraso e repasse; tocar abre as cidades e, em cada uma, os clientes. Valor por cidade                                                    |
 | Cópia em arquivo           | Salva todos os dados em um arquivo e traz de volta                                                              |
 | Sincronização              | Opcional: envia as mudanças ao servidor quando há internet e recebe as de outro aparelho                        |
@@ -70,7 +70,8 @@ O token vai no cabeçalho `Authorization: Bearer <token>`.
 │   │   │   ├── cliente/[id].tsx
 │   │   │   ├── venda.tsx       # Cadastro de cliente e cartão
 │   │   │   ├── lista/[tipo].tsx
-│   │   │   └── ajustes.tsx     # Avisos, cópia em arquivo e servidor
+│   │   │   ├── avisos.tsx      # Hora e toque do aviso
+│   │   │   └── ajustes.tsx     # Cópia em arquivo e servidor
 │   │   ├── components/         # Botões, calendário e painéis
 │   │   └── lib/
 │   │       ├── domain.ts       # Regras do fiado: datas, valores, rota e avisos
@@ -152,7 +153,7 @@ npm start
 | `DB_PATH` | `dados.sqlite` | Arquivo do banco; use um disco que não seja apagado         |
 | `ORIGINS` | vazio          | Endereços liberados para o navegador, separados por vírgula |
 
-No app, a conta é ligada em **Resumo > Avisos e cópia dos dados**.
+No app, a conta é ligada em **Resumo > Cópia dos dados**.
 
 **4. Gerar o APK**
 

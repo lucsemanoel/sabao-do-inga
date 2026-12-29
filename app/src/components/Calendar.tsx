@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { formatDate, longDate, monthGrid, MONTHS, plural, toDate, weekday, WEEKDAYS } from '../lib/domain';
+import { cardLeft, formatDate, formatMoney, longDate, monthGrid, MONTHS, plural, toDate, weekday, WEEKDAYS } from '../lib/domain';
 import { useData, useToday } from '../lib/store';
 import { color } from '../lib/theme';
 import { buzz } from '../lib/ui-store';
@@ -8,7 +8,7 @@ import { IconBtn, s, Sheet, T, Tap } from './ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 /** Mês inteiro com o número de cobranças já marcadas em cada dia. */
-export function Calendar({ value, onChange, min }: { value: string; onChange: (iso: string) => void; min?: string }) {
+export function Calendar({ value, onChange, min, totals }: { value: string; onChange: (iso: string) => void; min?: string; totals?: boolean }) {
   const today = useToday();
   const { open } = useData();
   const [month, setMonth] = useState(() => {
@@ -20,6 +20,8 @@ export function Calendar({ value, onChange, min }: { value: string; onChange: (i
     for (const { card } of open) map.set(card.dueDate, (map.get(card.dueDate) ?? 0) + 1);
     return map;
   }, [open]);
+  const prefix = `${month.y}-${String(month.m + 1).padStart(2, '0')}`;
+  const inMonth = open.filter((e) => e.card.dueDate.startsWith(prefix));
   const move = (by: number) => {
     const d = new Date(month.y, month.m + by, 1);
     setMonth({ y: d.getFullYear(), m: d.getMonth() });
@@ -29,7 +31,7 @@ export function Calendar({ value, onChange, min }: { value: string; onChange: (i
     <View style={{ gap: 6 }}>
       <View style={[s.row, { justifyContent: 'space-between' }]}>
         <IconBtn icon="chevron-back" label="Mês anterior" onPress={() => move(-1)} />
-        <T v="heading">{`${MONTHS[month.m]} de ${month.y}`}</T>
+        <T v="heading">{`${MONTHS[month.m]![0]!.toUpperCase()}${MONTHS[month.m]!.slice(1)} de ${month.y}`}</T>
         <IconBtn icon="chevron-forward" label="Próximo mês" onPress={() => move(1)} />
       </View>
       <View style={{ flexDirection: 'row' }}>
@@ -61,7 +63,15 @@ export function Calendar({ value, onChange, min }: { value: string; onChange: (i
           })}
         </View>
       ))}
-      <T v="small" c={color.muted}>O número laranja mostra quantas cobranças já tem no dia.</T>
+      {totals ? (
+        <T c={color.muted} style={{ textAlign: 'center' }}>
+          {inMonth.length
+            ? `${plural(inMonth.length, 'cobrança', 'cobranças')} no mês: ${formatMoney(inMonth.reduce((n, e) => n + cardLeft(e.card), 0))}`
+            : 'Nenhuma cobrança neste mês'}
+        </T>
+      ) : (
+        <T v="small" c={color.muted}>O número laranja mostra quantas cobranças já tem no dia.</T>
+      )}
     </View>
   );
 }
@@ -84,7 +94,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
 
 const c = StyleSheet.create({
   head: { flex: 1, textAlign: 'center', fontSize: 13 },
-  cell: { flex: 1, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  cell: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   today: { backgroundColor: color.blueSoft },
   on: { backgroundColor: color.blue },
   count: { fontSize: 12, lineHeight: 14 },

@@ -1,41 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { KeyboardAvoidingView, View } from 'react-native';
-import { Body, Btn, Chip, Field, Header, Panel, s, T } from '../components/ui';
+import { Body, Btn, Field, Header, Panel, T } from '../components/ui';
 import { pickText, shareText } from '../lib/backup';
 import { decodeBackup, encodeBackup } from '../lib/backup-format';
 import { plural } from '../lib/domain';
-import { askForReminders, remindersAllowed } from '../lib/reminders';
-import { restore, setReminderHour, useStore } from '../lib/store';
+import { restore, useStore } from '../lib/store';
 import { signIn, signOut, syncNow, useSync } from '../lib/sync';
 import { color } from '../lib/theme';
 import { askConfirm, showToast } from '../lib/ui-store';
-
-function Reminders() {
-  const hour = useStore((x) => x.reminderHour);
-  const [allowed, setAllowed] = useState(true);
-  useEffect(() => {
-    void remindersAllowed().then(setAllowed);
-  }, []);
-  return (
-    <Panel>
-      <T v="heading">Aviso do dia de cobrança</T>
-      <T c={color.muted}>Chega na hora escolhida, também para quem foi repassado, e funciona sem internet.</T>
-      <View style={s.wrap}>
-        {[5, 6, 7, 8, 9].map((h) => <Chip key={h} title={`${h}h`} selected={h === hour} onPress={() => setReminderHour(h)} />)}
-      </View>
-      {!allowed && (
-        <Btn
-          title="Ligar avisos" icon="notifications"
-          onPress={async () => {
-            const ok = await askForReminders();
-            setAllowed(ok);
-            if (!ok) showToast('O celular bloqueou. Libere as notificações do app nas configurações dele.');
-          }}
-        />
-      )}
-    </Panel>
-  );
-}
 
 function FileCopy() {
   const save = async () => {
@@ -118,9 +90,8 @@ function Account() {
 export default function Ajustes() {
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-      <Header back title="Avisos e cópia" />
+      <Header back title="Cópia dos dados" />
       <Body>
-        <Reminders />
         <FileCopy />
         <Account />
       </Body>

@@ -28,11 +28,10 @@ export default function Cidade() {
         title={city.name}
         subtitle={plural(people.length, 'cliente', 'clientes')}
         right={<IconBtn icon="pencil" label="Editar cidade" tint="#fff" bg="#ffffff22" onPress={() => setEditing(true)} />}
-      >
-        {people.length > 5 && <Search value={query} onChange={setQuery} placeholder="Procurar pelo nome" />}
-      </Header>
+      />
       <Body gap={10}>
         <Btn title="Cadastrar cliente" icon="person-add" onPress={() => router.push({ pathname: '/venda', params: { cityId: id } })} />
+        {!!people.length && <Search value={query} onChange={setQuery} placeholder="Procurar cliente pelo nome" />}
         {shown.map((customer) => {
           const mine = open.filter((e) => e.customer.id === customer.id);
           const due = mine.map((e) => e.card.dueDate).sort()[0];

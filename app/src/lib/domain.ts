@@ -267,17 +267,6 @@ export function groupMoved(entries: DueEntry[]): CityRoute[] {
   return groups;
 }
 
-/** Junta as cobranças seguidas da mesma rua. Espera a lista já ordenada por groupRoute. */
-export function byStreet(entries: DueEntry[]): { street: string; entries: DueEntry[] }[] {
-  const out: { street: string; entries: DueEntry[] }[] = [];
-  for (const e of entries) {
-    const last = out.at(-1);
-    if (last && normalize(last.street) === normalize(e.customer.street)) last.entries.push(e);
-    else out.push({ street: e.customer.street, entries: [e] });
-  }
-  return out;
-}
-
 /** Texto pronto do WhatsApp; o Henrique pode mudar antes de enviar. */
 export function chargeMessage(customer: Customer, city: string, today: string, card?: Card): string {
   const hello = `Oi ${gentle(customer.name.split(' ')[0]!)}, aqui é o Henrique do Sabão do Ingá 😊`;

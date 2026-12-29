@@ -6,7 +6,7 @@
 
 Aplicativo de cobrança do fiado para quem vende produtos de limpeza de porta em porta, em várias cidades. Feito em React Native (Expo), com um servidor opcional em Node.js.
 
-O app substitui o cartão de papel: guarda clientes e compras no celular, funciona sem internet, mostra a rota de cobrança do dia separada por cidade e rua, e avisa de manhã quando há alguém para cobrar. O servidor guarda uma cópia dos dados e os leva para outro aparelho.
+O app substitui o cartão de papel: guarda clientes e compras no celular, funciona sem internet, mostra quem está devendo em cada cidade, e avisa de manhã quando há alguém para cobrar. O servidor guarda uma cópia dos dados e os leva para outro aparelho.
 
 ---
 
@@ -14,12 +14,8 @@ O app substitui o cartão de papel: guarda clientes e compras no celular, funcio
 
 | Funcionalidade             | Descrição                                                                                                       |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Rota do dia                | Mês inteiro com as cobranças de cada dia; quem cobrar, por cidade e rua, com total, barra do que já foi recebido e lista de atrasados                |
-| Próximos dias              | Faixa com 14 dias e calendário que mostra quantas cobranças há em cada data                                     |
 | Receber                    | Pagamento total ou em partes; o que falta pode ganhar uma nova data; pagamento salvo errado pode ser corrigido ou apagado |
-| Repassar                   | Muda o dia da cobrança, guarda o histórico e sugere o próximo dia em que já há rota naquela cidade              |
-| Aba Repasse                | Junta quem foi repassado, por cidade, com o dia em que não pagou e o dia de voltar                              |
-| Arrastar e desfazer        | Arrastar o cliente para a direita recebe, para a esquerda repassa; as duas ações podem ser desfeitas            |
+| Repassar                   | Muda o dia da cobrança, guarda o histórico e sugere o próximo dia em que já há cobrança naquela cidade; dá para desfazer |
 | Avisos no celular          | Notificação local nos dias de cobrança, na hora e com o toque escolhidos, sem precisar de internet                             |
 | Cidades e clientes         | Tela inicial com busca e lista de A a Z; cadastro com endereço, telefone, CPF e final do cartão do Bolsa Família              |
 | Ficha do cliente           | É o próprio cartão, como o de papel; o mais novo fica em cima e, com tudo pago, aparece um em branco |
@@ -37,9 +33,9 @@ O app substitui o cartão de papel: guarda clientes e compras no celular, funcio
 
 Os clientes que aparecem nas telas são inventados.
 
-| Cidades | Cobrar hoje | Repassar | Aba Repasse | Cliente | Produtos do cartão |
-| ------- | ----------- | -------- | ----------- | ------- | ------------------ |
-| ![Cidades](docs/screenshots/cidades.jpg) | ![Cobrar hoje](docs/screenshots/cobrar.jpg) | ![Repassar](docs/screenshots/repassar.jpg) | ![Aba Repasse](docs/screenshots/repasse.jpg) | ![Cliente](docs/screenshots/cliente.jpg) | ![Produtos do cartão](docs/screenshots/produtos-do-cartao.jpg) |
+| Cidades | Repassar | Cliente | Produtos do cartão |
+| ------- | -------- | ------- | ------------------ |
+| ![Cidades](docs/screenshots/cidades.jpg) | ![Repassar](docs/screenshots/repassar.jpg) | ![Cliente](docs/screenshots/cliente.jpg) | ![Produtos do cartão](docs/screenshots/produtos-do-cartao.jpg) |
 
 ---
 
@@ -65,7 +61,7 @@ O token vai no cabeçalho `Authorization: Bearer <token>`.
 │   ├── assets/                 # Logo, mascote e ícones
 │   ├── src/
 │   │   ├── app/                # Telas (Expo Router)
-│   │   │   ├── (tabs)/         # Cidades (tela inicial), Cobrar, Repasse, Resumo e Produtos
+│   │   │   ├── (tabs)/         # Cidades (tela inicial), Resumo e Produtos
 │   │   │   ├── cidade/[id].tsx # Clientes de uma cidade
 │   │   │   ├── cliente/[id].tsx
 │   │   │   ├── venda.tsx       # Cadastro de cliente e cartão
@@ -209,7 +205,7 @@ npm run typecheck
 
 | Onde      | O que os testes cobrem                                                                                                       |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `app/`    | Datas, valores, máscaras de CPF e telefone, pagamento em partes e corrigido, repasse, rota por rua, avisos, mensagens e cópia em arquivo |
+| `app/`    | Datas, valores, máscaras de CPF e telefone, pagamento em partes e corrigido, repasse, ordem das cobranças, avisos, mensagens e cópia em arquivo |
 | `server/` | Login, separação entre usuários, conflitos, exclusões, paginação e validação dos dados recebidos                             |
 
 Os testes não abrem as telas. Teclado, gestos, avisos e uso sem internet precisam ser conferidos em um celular.

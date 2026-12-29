@@ -235,15 +235,21 @@ export function CardForm({
     const fail = (message: string) => {
       setError(message);
       // Quem não tocou em Salvar pode estar longe do fim da tela, onde o erro aparece.
-      if (then || leave) showToast(message);
+      if (leave)
+        askConfirm({
+          title: 'Falta uma coisa', message: `${message} Por isso ainda não foi salvo.`, action: 'Completar', onConfirm: () => {},
+          other: { action: 'Sair sem salvar', onPress: () => finish(leave) },
+        });
+      else if (then) showToast(message);
     };
     const name = customer.name.trim().toUpperCase();
     if (!name) return fail('Escreva o nome do cliente.');
     const writes: Write[] = [];
     if (!savedCustomer || Object.keys(customerPatch).length)
       writes.push({ kind: 'customer', data: { ...customer, name, street: customer.street.trim().toUpperCase() } });
-    // Na ficha sem cartão aberto, dá para corrigir só o cadastro.
-    const justCustomer = onlyCustomer || (stay && !savedCard && writes.length > 0 && !Object.keys(cardPatch).length);
+    // Sem nenhum produto no cartão novo, salva só o cadastro do cliente.
+    const noProducts = !card.lines.some((l) => l.qty || (!l.productId && l.name.trim()));
+    const justCustomer = onlyCustomer || (!savedCard && writes.length > 0 && noProducts);
     if (!justCustomer) {
       const unfinished = card.lines.find((l) => !l.productId && !l.qty && l.name.trim());
       if (unfinished) return fail(`Escreva a quantidade de ${unfinished.name.trim()}.`);

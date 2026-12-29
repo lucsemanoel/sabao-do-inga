@@ -134,13 +134,6 @@ test('cartão pago não entra na lista de cobrança', () => {
   assert.equal(list.length, 1);
 });
 
-test('rota separa por rua sem ligar para acento ou maiúscula', () => {
-  const city = { id: 'x', name: 'Ingá' };
-  const e = (street: string, number: string) => ({ card: card(), customer: customer({ street, number }), city });
-  const route = d.groupRoute([e('Rua B', '1'), e('Rua do Comércio', '9'), e('rua do comercio', '2')])[0]!;
-  assert.deepEqual(d.byStreet(route.entries).map((s) => s.entries.length), [1, 2]);
-});
-
 test('mensagem muda conforme o vencimento', () => {
   const m = (today: string) => d.chargeMessage(customer({ name: 'Ana Lima' }), 'Ingá', today, card());
   assert.match(m('2027-01-17'), /^Oi Ana,.*Hoje estou em Ingá para receber o valor de R\$ 25\. Passo aí na Rua A/);

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { cardLeft, formatDate, formatMoney, longDate, monthGrid, MONTHS, plural, toDate, weekday, WEEKDAYS } from '../lib/domain';
+import { formatDate, longDate, monthGrid, MONTHS, plural, toDate, weekday, WEEKDAYS } from '../lib/domain';
 import { useData, useToday } from '../lib/store';
 import { color } from '../lib/theme';
 import { buzz } from '../lib/ui-store';
@@ -8,7 +8,7 @@ import { IconBtn, s, Sheet, T, Tap } from './ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 /** Mês inteiro com o número de cobranças já marcadas em cada dia. */
-export function Calendar({ value, onChange, min, totals }: { value: string; onChange: (iso: string) => void; min?: string; totals?: boolean }) {
+export function Calendar({ value, onChange, min }: { value: string; onChange: (iso: string) => void; min?: string }) {
   const today = useToday();
   const { open } = useData();
   const [month, setMonth] = useState(() => {
@@ -20,8 +20,6 @@ export function Calendar({ value, onChange, min, totals }: { value: string; onCh
     for (const { card } of open) map.set(card.dueDate, (map.get(card.dueDate) ?? 0) + 1);
     return map;
   }, [open]);
-  const prefix = `${month.y}-${String(month.m + 1).padStart(2, '0')}`;
-  const inMonth = open.filter((e) => e.card.dueDate.startsWith(prefix));
   const move = (by: number) => {
     const d = new Date(month.y, month.m + by, 1);
     setMonth({ y: d.getFullYear(), m: d.getMonth() });
@@ -63,15 +61,7 @@ export function Calendar({ value, onChange, min, totals }: { value: string; onCh
           })}
         </View>
       ))}
-      {totals ? (
-        <T c={color.muted} style={{ textAlign: 'center' }}>
-          {inMonth.length
-            ? `${plural(inMonth.length, 'cobrança', 'cobranças')} no mês: ${formatMoney(inMonth.reduce((n, e) => n + cardLeft(e.card), 0))}`
-            : 'Nenhuma cobrança neste mês'}
-        </T>
-      ) : (
-        <T v="small" c={color.muted}>O número laranja mostra quantas cobranças já tem no dia.</T>
-      )}
+      <T v="small" c={color.muted}>O número laranja mostra quantas cobranças já tem no dia.</T>
     </View>
   );
 }

@@ -1,9 +1,13 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Body, Btn, Header, Panel, s, T, Tap } from '../../components/ui';
 import { cardLeft, formatMoney, groupRoute, plural, receivedByCity, type DueEntry } from '../../lib/domain';
+import { askForReminders, remindersAllowed } from '../../lib/reminders';
 import { useData, useToday } from '../../lib/store';
 import { color } from '../../lib/theme';
+import { showToast } from '../../lib/ui-store';
 
 /** Um quadro com o total; tocar mostra de quem é. */
 const Box = ({ title, cents, note, tint, list }: {
@@ -18,6 +22,32 @@ const Box = ({ title, cents, note, tint, list }: {
 
 const cards = (n: number) => plural(n, 'cartão', 'cartões');
 const left = (list: DueEntry[]) => list.reduce((n, e) => n + cardLeft(e.card), 0);
+
+/** Aparece só enquanto os avisos estão desligados no celular. */
+function ReminderAsk() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    void remindersAllowed().then((ok) => setShow(!ok));
+  }, []);
+  if (!show) return null;
+  return (
+    <Panel style={{ backgroundColor: color.blueSoft }}>
+      <View style={s.row}>
+        <Ionicons name="notifications" size={26} color={color.blue} />
+        <T style={{ flex: 1 }}>Receba um aviso de manhã nos dias de cobrança, mesmo sem internet.</T>
+      </View>
+      <Btn
+        compact
+        title="Ligar avisos"
+        onPress={async () => {
+          const ok = await askForReminders();
+          setShow(!ok);
+          showToast(ok ? 'Avisos ligados.' : 'O celular bloqueou. Libere as notificações do app nas configurações dele.');
+        }}
+      />
+    </Panel>
+  );
+}
 
 export default function Resumo() {
   const today = useToday();
@@ -42,6 +72,7 @@ export default function Resumo() {
           <Box list="atraso" title="Em atraso" cents={left(late)} note={cards(late.length)} tint={color.red} />
           <Box list="repasse" title="Repasse" cents={left(moved)} note={cards(moved.length)} tint={color.orange} />
         </View>
+        {!!open.length && <ReminderAsk />}
         {!!routes.length && (
           <Panel style={{ gap: 4 }}>
             <T v="heading">A receber por cidade</T>

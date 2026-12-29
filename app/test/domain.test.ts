@@ -66,6 +66,16 @@ test('produto sempre em maiúsculo e preço achado pelo começo do nome', () => 
   assert.equal(d.productFor(d.SEED_PRODUCTS, ''), undefined);
 });
 
+test('tipos para escolher: os deste cliente primeiro, sem repetir os iniciais', () => {
+  const cards = [
+    card({ lines: [line({ detail: 'ARIEL' })] }),
+    ...['a', 'b'].map((customerId) => card({ customerId, lines: [line({ detail: 'COCO' })] })),
+  ];
+  assert.deepEqual(d.detailOptions(cards, 'p-sabao', 'u'), ['ARIEL', 'COCO', 'MIX', 'SOFT']);
+  assert.deepEqual(d.detailOptions([], 'p-sabao'), ['MIX', 'SOFT', 'ARIEL']);
+  assert.deepEqual(d.detailOptions(cards, 'p-rodo'), []);
+});
+
 test('recebido soma por mês, do mais novo para o mais antigo', () => {
   const pay = (id: string, date: string, cents: number) => ({ id, date, cents });
   const months = d.receivedByMonth(

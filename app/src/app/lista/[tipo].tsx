@@ -1,4 +1,6 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { Body, Empty, Header, Panel, s, T, Tap } from '../../components/ui';
 import {
@@ -17,10 +19,11 @@ const LISTS = {
   repasse: { title: 'Repasse', empty: 'Ninguém repassado', tint: color.orange },
 };
 
-/** De quem é cada total do Resumo. */
+/** De quem é cada total do Resumo: primeiro as cidades; tocar em uma abre os clientes. Os recebidos vêm por mês. */
 export default function Lista() {
   const { tipo } = useLocalSearchParams<{ tipo: string }>();
   const today = useToday();
+  const [opened, setOpened] = useState<string | null>(null);
   const { open, cards, customerById, cityById } = useData();
   const list = LISTS[tipo as keyof typeof LISTS];
   if (!list) return <Header title="Lista não encontrada" back />;
@@ -45,6 +48,9 @@ export default function Lista() {
           })),
         }));
 
+  // Com uma cidade só, ela já vem aberta.
+  const isOpen = (id: string) => (opened ?? (groups.length === 1 ? groups[0]!.id : '')) === id;
+
   return (
     <View style={{ flex: 1 }}>
       <Header back title={list.title}>
@@ -52,12 +58,18 @@ export default function Lista() {
       </Header>
       <Body>
         {groups.map((g) => (
-          <Panel key={g.id} style={{ gap: 0 }}>
-            <View style={[s.row, { justifyContent: 'space-between' }]}>
-              <T v="heading" style={{ flex: 1 }}>{g.title[0]!.toUpperCase() + g.title.slice(1)}</T>
-              <T v="strong" c={color.muted}>{formatMoney(g.cents)}</T>
-            </View>
-            {g.items.map((i) => (
+          <Panel key={g.id} style={{ gap: 0, paddingVertical: 10 }}>
+            <Tap label={g.title} selected={isOpen(g.id)} onPress={() => setOpened(isOpen(g.id) ? '' : g.id)} style={[s.row, { minHeight: 48 }]}>
+              <View style={{ flex: 1 }}>
+                <T v="heading">{g.title[0]!.toUpperCase() + g.title.slice(1)}</T>
+                <T v="small" c={color.muted}>
+                  {tipo === 'recebido' ? plural(g.items.length, 'pagamento', 'pagamentos') : plural(g.items.length, 'cartão', 'cartões')}
+                </T>
+              </View>
+              <T v="heading" c={list.tint}>{formatMoney(g.cents)}</T>
+              <Ionicons name={isOpen(g.id) ? 'chevron-up' : 'chevron-down'} size={20} color={color.muted} />
+            </Tap>
+            {isOpen(g.id) && g.items.map((i) => (
               <Tap
                 key={i.id} label={`Abrir ${i.name}`} onPress={() => router.push(`/cliente/${i.customerId}`)}
                 style={[s.row, { minHeight: 58, paddingVertical: 6 }]}

@@ -154,6 +154,23 @@ export function postpone(card: Card, to: string, date: string): Card {
   return { ...card, dueDate: to, moves: [...card.moves, { from: card.dueDate, to, date }] };
 }
 
+/** Tipos que já aparecem para escolher, antes mesmo da primeira venda. */
+const FIRST_DETAILS: Record<string, string[]> = { 'p-sabao': ['MIX', 'SOFT', 'ARIEL'] };
+
+/** Tipos para escolher: primeiro os deste cliente, depois os mais vendidos e os iniciais. */
+export function detailOptions(cards: Card[], productId: string, customerId?: string): string[] {
+  const seen = new Map((FIRST_DETAILS[productId] ?? []).map((text) => [normalize(text), { text, score: 0 }]));
+  for (const card of cards)
+    for (const line of card.lines) {
+      if (line.productId !== productId || !line.detail) continue;
+      const key = normalize(line.detail);
+      const item = seen.get(key) ?? { text: line.detail, score: 0 };
+      item.score += card.customerId === customerId ? 1000 : 1;
+      seen.set(key, item);
+    }
+  return [...seen.values()].sort((a, b) => b.score - a.score).slice(0, 12).map((i) => i.text);
+}
+
 /** O produto da lista que começa o texto: "Sabão Ariel" usa o preço do Sabão. */
 export function productFor(products: Product[], text: string): Product | undefined {
   const name = `${normalize(text)} `;

@@ -24,10 +24,10 @@ O app substitui o cartão de papel: guarda clientes e compras no celular, funcio
 | Cidades e clientes         | Tela inicial com busca e lista de A a Z; cadastro com endereço, telefone, CPF e final do cartão do Bolsa Família              |
 | Ficha do cliente           | É o próprio cartão, como o de papel; o mais novo fica em cima e, com tudo pago, aparece um em branco |
 | Cartão de compra           | Escreve a quantidade no quadradinho e o valor aparece sozinho; o valor também pode ser digitado; vencimento padrão de 30 dias                  |
-| Tipo do produto            | Anota qual sabão ou amaciante o cliente usa, na mesma linha do nome |
+| Tipo do produto            | Anota qual sabão ou amaciante o cliente usa: toca no quadradinho ao lado do nome e escolhe ou escreve |
 | Mensagem no WhatsApp       | Texto pronto conforme o vencimento, que pode ser mudado antes de abrir o WhatsApp                               |
 | Produtos e preços          | Inclui, altera e remove produtos; cartões já salvos mantêm o preço antigo                                       |
-| Resumo                     | Total a receber, recebido, em atraso e repasse; tocar mostra de quem é. Valor por cidade                                                    |
+| Resumo                     | Total a receber, recebido, em atraso e repasse; tocar abre as cidades e, em cada uma, os clientes. Valor por cidade                                                    |
 | Cópia em arquivo           | Salva todos os dados em um arquivo e traz de volta                                                              |
 | Sincronização              | Opcional: envia as mudanças ao servidor quando há internet e recebe as de outro aparelho                        |
 

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import { KeyboardAvoidingView, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { call, openMap, writeMessage } from '../lib/contact';
 import {
-  addDays, cardLeft, cardPaid, cardTotal, DEFAULT_TERM_DAYS, digits, formatDate, formatMoney, isOpen, maskCpf,
+  addDays, cardLeft, cardPaid, cardTotal, DEFAULT_TERM_DAYS, detailOptions, digits, formatDate, formatMoney, isOpen, maskCpf,
   maskPhone, normalize, plural, productFor, upperLines, withQty, type Card, type Customer, type Line, type Product,
 } from '../lib/domain';
 import { getData, newId, useData, useToday, write, type Write } from '../lib/store';
@@ -12,14 +12,36 @@ import { color, font } from '../lib/theme';
 import { askConfirm, buzz, openPostpone, openReceive, showToast } from '../lib/ui-store';
 import { DateField } from './Calendar';
 import { Logo } from './Logo';
-import { Body, Btn, Field, goBack, Header, IconBtn, MoneyField, s, T, Tap } from './ui';
+import { Body, Btn, Chip, Field, goBack, Header, IconBtn, matches, MoneyField, s, Sheet, T, Tap } from './ui';
+
+/** Escolhe o tipo com um toque ou escreve outro. */
+function DetailPicker({ value, options, onDone }: { value: string; options: string[]; onDone: (detail: string) => void }) {
+  const [text, setText] = useState(value);
+  const done = () => onDone(text.trim().toUpperCase());
+  // Ao escrever, ficam só as opções que combinam.
+  const shown = text === value ? options : options.filter((x) => matches(x, text));
+  return (
+    <>
+      {!!shown.length && (
+        <View style={s.wrap}>
+          {shown.map((x) => <Chip key={x} title={x} selected={x === value} onPress={() => onDone(x)} />)}
+        </View>
+      )}
+      <Field
+        label="Ou escreva outro" autoCapitalize="characters" autoFocus={!options.length} value={text}
+        onChangeText={setText} returnKeyType="done" onSubmitEditing={done}
+      />
+      <Btn title="Pronto" onPress={done} />
+    </>
+  );
+}
 
 /** Uma linha do cartão: escreve a quantidade no quadradinho e o valor aparece sozinho. */
-function LineRow({ line, price, onChange }: { line: Line; price: number; onChange: (line: Line) => void }) {
+function LineRow({ line, price, options = [], onChange }: { line: Line; price: number; options?: string[]; onChange: (line: Line) => void }) {
   const box = useRef<ComponentRef<typeof TextInput>>(null);
   // Guarda o preço de cada um, para não se perder enquanto a quantidade é apagada e escrita de novo.
   const [unit, setUnit] = useState(line.qty ? line.totalCents / line.qty : 0);
-  const [typing, setTyping] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const each = unit || price;
   const name = line.name || 'outro produto';
   return (
@@ -32,23 +54,23 @@ function LineRow({ line, price, onChange }: { line: Line; price: number; onChang
       {line.productId ? (
         <View style={v.product}>
           <Pressable
-            onPress={() => (line.qty ? setTyping(true) : box.current?.focus())}
-            accessibilityRole="button" accessibilityLabel={line.qty ? `Escrever o tipo de ${name}` : name} style={v.name}
+            onPress={() => (line.qty ? setChoosing(true) : box.current?.focus())}
+            accessibilityRole="button" accessibilityLabel={line.qty ? `Escolher o tipo de ${name}` : name} style={v.name}
           >
             <T style={{ fontSize: 16, flexShrink: 1 }}>{line.name}</T>
-            {!!line.qty && !line.detail && !typing && (
-              <View style={v.pencil}><Ionicons name="pencil" size={15} color={color.blue} /></View>
-            )}
+            {!!line.qty && !line.detail && <View style={v.square}><Ionicons name="pencil" size={15} color={color.blue} /></View>}
           </Pressable>
-          {!!line.qty && (typing || !!line.detail) && (
-            <View style={v.detail}>
-              <Field
-                label={`Tipo de ${name}`} hideLabel grow autoFocus={typing} autoCapitalize="characters" value={line.detail} inputStyle={v.detailInput}
-                onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}
-                onChangeText={(detail) => onChange({ ...line, detail })}
-              />
-            </View>
+          {!!line.qty && !!line.detail && (
+            <Tap onPress={() => setChoosing(true)} label={`Trocar o tipo de ${name}`} style={v.detail}>
+              <T v="strong" style={{ fontSize: 15 }}>{line.detail}</T>
+            </Tap>
           )}
+          <Sheet open={choosing} onClose={() => setChoosing(false)} title={`Qual ${line.name}?`}>
+            <DetailPicker
+              value={line.detail} options={options}
+              onDone={(detail) => { onChange({ ...line, detail }); setChoosing(false); }}
+            />
+          </Sheet>
         </View>
       ) : (
         <View style={{ flex: 1 }}>
@@ -79,11 +101,11 @@ const blankLine = (product: Product | null): Line => ({
   id: newId(), productId: product?.id ?? null, name: product?.name ?? '', detail: '', qty: 0, totalCents: 0,
 });
 
-function ProductItem({ product, lines, onChange }: { product: Product; lines: Line[]; onChange: (line: Line) => void }) {
+function ProductItem({ product, lines, options, onChange }: { product: Product; lines: Line[]; options: string[]; onChange: (line: Line) => void }) {
   // A linha vazia já nasce com id: ao digitar, ela entra no cartão sem fechar o teclado.
   const [blank] = useState(() => blankLine(product));
   return (lines.length ? lines : [blank]).map((line) => (
-    <LineRow key={line.id} line={line} price={product.priceCents} onChange={onChange} />
+    <LineRow key={line.id} line={line} price={product.priceCents} options={options} onChange={onChange} />
   ));
 }
 
@@ -136,7 +158,7 @@ export function CardForm({
 }) {
   const today = useToday();
   const navigation = useNavigation();
-  const { products, cityById, customerById, cardById } = useData();
+  const { products, cards, cityById, customerById, cardById } = useData();
   const savedCard = cardById.get(cardId);
   const savedCustomer = customerById.get(savedCard?.customerId ?? customerId);
 
@@ -272,7 +294,7 @@ export function CardForm({
               {products.map((p) => (
                 <ProductItem
                   key={p.id} product={p} lines={card.lines.filter((l) => l.productId === p.id)}
-                  onChange={setLine}
+                  options={detailOptions(cards, p.id, customer.id)} onChange={setLine}
                 />
               ))}
               {otherRows.map((l) => (
@@ -328,11 +350,13 @@ const v = StyleSheet.create({
   // O tipo fica ao lado do nome; só desce quando o nome do produto é comprido.
   product: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },
   name: { minHeight: 50, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 },
-  pencil: {
+  square: {
     width: 32, height: 32, borderRadius: 8, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.surface,
     alignItems: 'center', justifyContent: 'center',
   },
-  detail: { flexGrow: 1, flexShrink: 1, flexBasis: 64 },
-  detailInput: { minHeight: 42, paddingVertical: 8, paddingHorizontal: 8, fontSize: 16, fontFamily: font.strong },
+  detail: {
+    flexGrow: 1, flexShrink: 1, flexBasis: 70, minHeight: 36, borderRadius: 8, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.surface,
+    paddingHorizontal: 7, paddingVertical: 4, justifyContent: 'center',
+  },
   total: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 14, paddingBottom: 4 },
 });

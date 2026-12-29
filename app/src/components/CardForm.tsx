@@ -1,69 +1,76 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useNavigation, usePreventRemove } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { call, openMap, writeMessage } from '../lib/contact';
 import {
-  addDays, cardLeft, cardPaid, cardTotal, DEFAULT_TERM_DAYS, detailSuggestions, digits, formatDate, formatMoney, isOpen, maskCpf,
-  maskPhone, normalize, plural, withQty, type Card, type Customer, type Line, type Product,
+  addDays, cardLeft, cardPaid, cardTotal, DEFAULT_TERM_DAYS, digits, formatDate, formatMoney, isOpen, maskCpf,
+  maskPhone, normalize, plural, productFor, upperLines, withQty, type Card, type Customer, type Line, type Product,
 } from '../lib/domain';
 import { getData, newId, useData, useToday, write, type Write } from '../lib/store';
 import { color, font } from '../lib/theme';
 import { askConfirm, buzz, openPostpone, openReceive, showToast } from '../lib/ui-store';
 import { DateField } from './Calendar';
 import { Logo } from './Logo';
-import { Body, Btn, Chip, Field, goBack, Header, IconBtn, MoneyField, s, T, Tap } from './ui';
+import { Body, Btn, Field, goBack, Header, IconBtn, MoneyField, s, T, Tap } from './ui';
 
 /** Uma linha do cartão: escreve a quantidade no quadradinho e o valor aparece sozinho. */
-function LineRow({
-  line, price, suggestions, onChange,
-}: { line: Line; price: number; suggestions: string[]; onChange: (line: Line) => void }) {
+function LineRow({ line, price, onChange }: { line: Line; price: number; onChange: (line: Line) => void }) {
   const box = useRef<ComponentRef<typeof TextInput>>(null);
   // Guarda o preço de cada um, para não se perder enquanto a quantidade é apagada e escrita de novo.
-  const [unit, setUnit] = useState(line.qty ? line.totalCents / line.qty : price);
+  const [unit, setUnit] = useState(line.qty ? line.totalCents / line.qty : 0);
+  const [typing, setTyping] = useState(false);
+  const each = unit || price;
   const name = line.name || 'outro produto';
   return (
     <View style={v.line}>
-      <View style={s.row}>
-        <Field
-          ref={box} label={`Quantidade de ${name}`} hideLabel value={line.qty ? String(line.qty) : ''}
-          keyboardType="number-pad" inputMode="numeric" selectTextOnFocus inputStyle={v.qty}
-          onChangeText={(text) => onChange(withQty(line, Number(digits(text).slice(0, 3)), unit))}
-        />
-        <View style={{ flex: 1 }}>
-          {line.productId ? (
-            <Pressable onPress={() => box.current?.focus()} accessible={false} style={v.name}>
-              <T style={{ fontSize: 17 }}>{line.name}</T>
-            </Pressable>
-          ) : (
-            <Field label="Nome do produto" hideLabel placeholder="Outro produto" value={line.name} onChangeText={(text) => onChange({ ...line, name: text })} />
-          )}
-        </View>
-        <View style={{ width: 108 }}>
-          <MoneyField
-            label={`Valor de ${name}`} hideLabel placeholder="" cents={line.totalCents}
-            onChange={(totalCents) => {
-              const qty = line.qty || (totalCents ? 1 : 0);
-              if (totalCents) setUnit(totalCents / qty);
-              onChange({ ...line, qty, totalCents });
-            }}
-          />
-        </View>
-      </View>
-      {!!line.productId && !!line.qty && (
-        <>
-          <Field
-            label={`Qual ${line.name.toLowerCase()}?`}
-            placeholder="Ex.: Ariel, coco, flor de pera"
-            value={line.detail}
-            onChangeText={(detail) => onChange({ ...line, detail })}
-          />
-          {!line.detail && !!suggestions.length && (
-            <View style={s.wrap}>
-              {suggestions.map((x) => <Chip key={x} title={x} onPress={() => onChange({ ...line, detail: x })} />)}
+      <Field
+        ref={box} label={`Quantidade de ${name}`} hideLabel value={line.qty ? String(line.qty) : ''}
+        keyboardType="number-pad" inputMode="numeric" selectTextOnFocus inputStyle={v.qty}
+        onChangeText={(text) => onChange(withQty(line, Number(digits(text).slice(0, 3)), each))}
+      />
+      {line.productId ? (
+        <View style={v.product}>
+          <Pressable
+            onPress={() => (line.qty ? setTyping(true) : box.current?.focus())}
+            accessibilityRole="button" accessibilityLabel={line.qty ? `Escrever o tipo de ${name}` : name} style={v.name}
+          >
+            <T style={{ fontSize: 16, flexShrink: 1 }}>{line.name}</T>
+            {!!line.qty && !line.detail && !typing && (
+              <View style={v.pencil}><Ionicons name="pencil" size={15} color={color.blue} /></View>
+            )}
+          </Pressable>
+          {!!line.qty && (typing || !!line.detail) && (
+            <View style={v.detail}>
+              <Field
+                label={`Tipo de ${name}`} hideLabel grow autoFocus={typing} autoCapitalize="characters" value={line.detail} inputStyle={v.detailInput}
+                onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}
+                onChangeText={(detail) => onChange({ ...line, detail })}
+              />
             </View>
           )}
-        </>
+        </View>
+      ) : (
+        <View style={{ flex: 1 }}>
+          <Field
+            label="Nome do produto" hideLabel grow autoCapitalize="characters" placeholder="Outro produto" value={line.name}
+            inputStyle={{ paddingHorizontal: 8 }}
+            onChangeText={(text) => onChange({ ...line, name: text })}
+            // Escreveu a quantidade antes do nome: o preço entra quando o nome fica pronto.
+            onBlur={() => { if (line.qty && !line.totalCents && each) onChange(withQty(line, line.qty, each)); }}
+          />
+        </View>
       )}
+      <View style={{ width: 86 }}>
+        <MoneyField
+          label={`Valor de ${name}`} hideLabel placeholder="" cents={line.totalCents} inputStyle={{ paddingHorizontal: 8 }}
+          onChange={(totalCents) => {
+            const qty = line.qty || (totalCents ? 1 : 0);
+            if (totalCents) setUnit(totalCents / qty);
+            onChange({ ...line, qty, totalCents });
+          }}
+        />
+      </View>
     </View>
   );
 }
@@ -72,24 +79,12 @@ const blankLine = (product: Product | null): Line => ({
   id: newId(), productId: product?.id ?? null, name: product?.name ?? '', detail: '', qty: 0, totalCents: 0,
 });
 
-function ProductItem({
-  product, lines, suggestions, onAdd, onChange,
-}: { product: Product; lines: Line[]; suggestions: string[]; onAdd: () => void; onChange: (line: Line) => void }) {
+function ProductItem({ product, lines, onChange }: { product: Product; lines: Line[]; onChange: (line: Line) => void }) {
   // A linha vazia já nasce com id: ao digitar, ela entra no cartão sem fechar o teclado.
   const [blank] = useState(() => blankLine(product));
-  const shown = lines.length ? lines : [blank];
-  return (
-    <View style={v.product}>
-      {shown.map((line) => (
-        <LineRow key={line.id} line={line} price={product.priceCents} suggestions={suggestions} onChange={onChange} />
-      ))}
-      {shown.every((l) => l.qty) && (
-        <Tap onPress={onAdd} label={`Outro tipo de ${product.name}`} style={{ paddingBottom: 12, alignSelf: 'flex-start' }}>
-          <T v="strong" c={color.blue}>+ Outro tipo de {product.name.toLowerCase()}</T>
-        </Tap>
-      )}
-    </View>
-  );
+  return (lines.length ? lines : [blank]).map((line) => (
+    <LineRow key={line.id} line={line} price={product.priceCents} onChange={onChange} />
+  ));
 }
 
 function CustomerFields({ value, onChange }: { value: Customer; onChange: (patch: Partial<Customer>) => void }) {
@@ -141,7 +136,7 @@ export function CardForm({
 }) {
   const today = useToday();
   const navigation = useNavigation();
-  const { products, cards, cityById, customerById, cardById } = useData();
+  const { products, cityById, customerById, cardById } = useData();
   const savedCard = cardById.get(cardId);
   const savedCustomer = customerById.get(savedCard?.customerId ?? customerId);
 
@@ -199,7 +194,7 @@ export function CardForm({
       if (lines.some((l) => !l.name)) return setError('Escreva o nome do outro produto.');
       if (lines.some((l) => !l.totalCents)) return setError('Tem produto sem valor.');
       if (card.dueDate < card.purchaseDate) return setError('O vencimento está antes da data da compra.');
-      writes.push({ kind: 'card', data: { ...card, lines } });
+      writes.push({ kind: 'card', data: upperLines({ ...card, lines }) });
     }
     const commit = () => {
       write(...writes);
@@ -269,22 +264,19 @@ export function CardForm({
                 }}
               />
               <DateField label="Vencimento" value={card.dueDate} onChange={(dueDate) => editCard({ dueDate })} />
-              <View style={[s.row, v.head]}>
-                <T v="small" c={color.muted} style={[s.cardLabel, { width: 56, textAlign: 'center' }]}>Und</T>
+              <View style={v.head}>
+                <T v="small" c={color.muted} style={[s.cardLabel, { width: 50, textAlign: 'center' }]}>Und</T>
                 <T v="small" c={color.muted} style={[s.cardLabel, { flex: 1 }]}>Produto</T>
                 <T v="small" c={color.muted} style={s.cardLabel}>Valor</T>
               </View>
               {products.map((p) => (
                 <ProductItem
                   key={p.id} product={p} lines={card.lines.filter((l) => l.productId === p.id)}
-                  suggestions={detailSuggestions(cards, p.id, customer.id)}
-                  onAdd={() => setLine(blankLine(p))} onChange={setLine}
+                  onChange={setLine}
                 />
               ))}
               {otherRows.map((l) => (
-                <View key={l.id} style={v.product}>
-                  <LineRow line={l} price={0} suggestions={[]} onChange={setLine} />
-                </View>
+                <LineRow key={l.id} line={l} price={productFor(products, l.name)?.priceCents ?? 0} onChange={setLine} />
               ))}
               {otherRows.every((l) => l.qty) && (
                 <Tap onPress={() => setOtherBlank(blankLine(null))} label="Outro produto" style={{ paddingTop: 12, alignSelf: 'flex-start' }}>
@@ -330,10 +322,17 @@ export function CardForm({
 }
 
 const v = StyleSheet.create({
-  head: { paddingTop: 14, paddingBottom: 6, borderBottomWidth: 2, borderBottomColor: color.line },
-  product: { borderBottomWidth: 1, borderBottomColor: color.line },
-  line: { gap: 10, paddingVertical: 8 },
-  qty: { width: 56, paddingHorizontal: 4, textAlign: 'center', fontFamily: font.strong },
-  name: { minHeight: 50, justifyContent: 'center' },
+  head: { flexDirection: 'row', gap: 8, paddingTop: 14, paddingBottom: 6, borderBottomWidth: 2, borderBottomColor: color.line },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: color.line },
+  qty: { width: 50, paddingHorizontal: 4, textAlign: 'center', fontFamily: font.strong },
+  // O tipo fica ao lado do nome; só desce quando o nome do produto é comprido.
+  product: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },
+  name: { minHeight: 50, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pencil: {
+    width: 32, height: 32, borderRadius: 8, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.surface,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  detail: { flexGrow: 1, flexShrink: 1, flexBasis: 64 },
+  detailInput: { minHeight: 42, paddingVertical: 8, paddingHorizontal: 8, fontSize: 16, fontFamily: font.strong },
   total: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 14, paddingBottom: 4 },
 });

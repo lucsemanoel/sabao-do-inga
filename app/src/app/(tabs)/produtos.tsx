@@ -1,22 +1,22 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Body, Btn, Field, Header, MoneyField, Panel, Sheet, T, Tap } from '../components/ui';
-import { formatMoney, type Product } from '../lib/domain';
-import { newId, useData, write } from '../lib/store';
-import { color } from '../lib/theme';
-import { showToast } from '../lib/ui-store';
+import { Body, Btn, Field, Header, MoneyField, Panel, Sheet, T, Tap } from '../../components/ui';
+import { formatMoney, type Product } from '../../lib/domain';
+import { newId, useData, write } from '../../lib/store';
+import { color } from '../../lib/theme';
+import { showToast } from '../../lib/ui-store';
 
 function ProductForm({ product, isNew, onClose }: { product: Product; isNew: boolean; onClose: () => void }) {
   const [name, setName] = useState(product.name);
   const [priceCents, setPrice] = useState(product.priceCents);
   return (
     <>
-      <Field label="Nome" value={name} onChangeText={setName} autoFocus={isNew} />
+      <Field label="Nome" autoCapitalize="characters" value={name} onChangeText={setName} autoFocus={isNew} />
       <MoneyField label="Preço de uma unidade" cents={priceCents} onChange={setPrice} />
       <T v="small" c={color.muted}>Os cartões já salvos continuam com o preço antigo.</T>
       <Btn
         title="Salvar produto" disabled={!name.trim()}
-        onPress={() => { write({ kind: 'product', data: { ...product, name: name.trim(), priceCents } }); onClose(); }}
+        onPress={() => { write({ kind: 'product', data: { ...product, name: name.trim().toUpperCase(), priceCents } }); onClose(); }}
       />
       {!isNew && (
         <Btn
@@ -39,7 +39,7 @@ export default function Produtos() {
   const close = () => setEditing(null);
   return (
     <View style={{ flex: 1 }}>
-      <Header back title="Produtos e preços" subtitle="Toque para mudar" />
+      <Header mascot title="Produtos e preços" subtitle="Toque para mudar" />
       <Body>
         <Panel style={{ gap: 0, paddingVertical: 6 }}>
           {products.map((p) => (

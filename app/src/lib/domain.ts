@@ -121,6 +121,12 @@ export const lineLabel = (l: Pick<Line, 'name' | 'detail'>) => [l.name, l.detail
 
 // ---- Cartão ----
 
+/** O nome do produto aparece sempre em letra maiúscula, mesmo nos cartões antigos. */
+export const upperName = <P extends { name: string }>(p: P): P => ({ ...p, name: p.name.toUpperCase() });
+export const upperLines = (c: Card): Card => ({
+  ...c, lines: c.lines.map((l) => ({ ...upperName(l), detail: l.detail.toUpperCase() })),
+});
+
 /** O cartão mais novo fica sempre em cima. */
 export const newestFirst = (a: Card, b: Card) =>
   b.purchaseDate.localeCompare(a.purchaseDate) || (b.createdAt ?? 0) - (a.createdAt ?? 0);
@@ -148,18 +154,12 @@ export function postpone(card: Card, to: string, date: string): Card {
   return { ...card, dueDate: to, moves: [...card.moves, { from: card.dueDate, to, date }] };
 }
 
-/** Tipos já usados para um produto: primeiro os deste cliente, depois os mais vendidos. */
-export function detailSuggestions(cards: Card[], productId: string, customerId?: string): string[] {
-  const seen = new Map<string, { text: string; score: number }>();
-  for (const card of cards)
-    for (const line of card.lines) {
-      if (line.productId !== productId || !line.detail) continue;
-      const key = normalize(line.detail);
-      const item = seen.get(key) ?? { text: line.detail, score: 0 };
-      item.score += card.customerId === customerId ? 1000 : 1;
-      seen.set(key, item);
-    }
-  return [...seen.values()].sort((a, b) => b.score - a.score).slice(0, 6).map((i) => i.text);
+/** O produto da lista que começa o texto: "Sabão Ariel" usa o preço do Sabão. */
+export function productFor(products: Product[], text: string): Product | undefined {
+  const name = `${normalize(text)} `;
+  return products
+    .filter((p) => name.startsWith(`${normalize(p.name)} `))
+    .sort((a, b) => b.name.length - a.name.length)[0];
 }
 
 // ---- Rota do dia e avisos ----
@@ -175,6 +175,30 @@ export function openEntries(cards: Card[], customers: Map<string, Customer>, cit
     if (customer && city) out.push({ card, customer, city });
   }
   return out;
+}
+
+export type Received = { id: string; date: string; cents: number; customer: Customer; city: City };
+
+/** Todos os pagamentos, do mais novo para o mais antigo, separados por mês ('AAAA-MM'). */
+export function receivedByMonth(
+  cards: Card[], customers: Map<string, Customer>, cities: Map<string, City>,
+): { month: string; cents: number; payments: Received[] }[] {
+  const months = new Map<string, Received[]>();
+  for (const card of cards) {
+    const customer = customers.get(card.customerId);
+    const city = customer && cities.get(customer.cityId);
+    if (!customer || !city) continue;
+    for (const p of card.payments) {
+      const month = p.date.slice(0, 7);
+      months.set(month, [...(months.get(month) ?? []), { ...p, customer, city }]);
+    }
+  }
+  return [...months.entries()]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([month, list]) => ({
+      month, cents: sum(list.map((p) => p.cents)),
+      payments: list.sort((a, b) => b.date.localeCompare(a.date) || byName(a.customer, b.customer)),
+    }));
 }
 
 export type CityRoute = { city: City; entries: DueEntry[]; cents: number };

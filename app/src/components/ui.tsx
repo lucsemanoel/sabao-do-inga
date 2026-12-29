@@ -155,8 +155,8 @@ const centsText = (cents: number) =>
 
 /** Digita só os números: 5000 vira 50,00. */
 export function MoneyField({
-  label, hideLabel, placeholder = '0,00', cents, onChange, autoFocus,
-}: { label: string; hideLabel?: boolean; placeholder?: string; cents: number; onChange: (cents: number) => void; autoFocus?: boolean }) {
+  label, hideLabel, placeholder = '0,00', cents, onChange, autoFocus, inputStyle,
+}: { inputStyle?: StyleProp<TextStyle>; label: string; hideLabel?: boolean; placeholder?: string; cents: number; onChange: (cents: number) => void; autoFocus?: boolean }) {
   return (
     <Field
       label={label}
@@ -167,7 +167,7 @@ export function MoneyField({
       keyboardType="number-pad"
       inputMode="numeric"
       onChangeText={(value) => onChange(Number(digits(value).slice(0, 8)))}
-      inputStyle={{ textAlign: 'right', fontFamily: font.strong }}
+      inputStyle={[{ textAlign: 'right', fontFamily: font.strong }, inputStyle]}
     />
   );
 }

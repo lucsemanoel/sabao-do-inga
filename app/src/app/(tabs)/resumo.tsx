@@ -1,56 +1,73 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Body, Btn, Header, Panel, s, T, Tap } from '../../components/ui';
-import { formatMoney, groupRoute, plural } from '../../lib/domain';
+import { cardLeft, formatMoney, groupRoute, plural, receivedByMonth, type DueEntry } from '../../lib/domain';
 import { useData, useToday } from '../../lib/store';
 import { color } from '../../lib/theme';
 
-const Row = ({ label, value, tint = color.ink }: { label: string; value: string; tint?: string }) => (
-  <View style={[s.row, { justifyContent: 'space-between' }]}>
-    <T c={color.muted}>{label}</T>
-    <T v="heading" c={tint}>{value}</T>
-  </View>
+/** Um quadro com o total; tocar mostra de quem é. */
+const Box = ({ title, cents, note, tint, list }: {
+  title: string; cents: number; note: string; tint: string; list: 'receber' | 'recebido' | 'atraso' | 'repasse';
+}) => (
+  <Tap label={`${title}: ${formatMoney(cents)}`} onPress={() => router.push(`/lista/${list}`)} style={v.box}>
+    <T c={color.muted}>{title}</T>
+    <T v="heading" c={tint} numberOfLines={1} adjustsFontSizeToFit>{formatMoney(cents)}</T>
+    <T v="small" c={color.muted}>{note}</T>
+  </Tap>
 );
+
+const cards = (n: number) => plural(n, 'cartão', 'cartões');
+const left = (list: DueEntry[]) => list.reduce((n, e) => n + cardLeft(e.card), 0);
 
 export default function Resumo() {
   const today = useToday();
-  const { open, cards } = useData();
+  const data = useData();
+  const { open } = data;
   const routes = groupRoute(open).sort((a, b) => b.cents - a.cents);
-  const total = (list: { cents: number }[]) => list.reduce((n, x) => n + x.cents, 0);
-  const late = total(groupRoute(open.filter((e) => e.card.dueDate < today)));
-  const received = total(cards.flatMap((c) => c.payments).filter((p) => p.date.slice(0, 7) === today.slice(0, 7)));
-  const moved = open.filter((e) => e.card.moves.length).length;
+  const late = open.filter((e) => e.card.dueDate < today);
+  const moved = open.filter((e) => e.card.moves.length);
+  const received = receivedByMonth(data.cards, data.customerById, data.cityById);
+  const payments = received.reduce((n, m) => n + m.payments.length, 0);
 
   return (
     <View style={{ flex: 1 }}>
-      <Header mascot title="Resumo" subtitle="Total a receber">
-        <T v="hero" c="#fff">{formatMoney(total(routes))}</T>
-      </Header>
+      <Header mascot title="Resumo" />
       <Body>
-        <Panel>
-          <Row label="Recebido neste mês" value={formatMoney(received)} tint={color.green} />
-          <Row label="Em atraso" value={formatMoney(late)} tint={late ? color.red : color.ink} />
-          <Row label="Cartões repassados" value={String(moved)} />
-        </Panel>
+        <View style={v.boxes}>
+          <Box list="receber" title="Total a receber" cents={left(open)} note={cards(open.length)} tint={color.blue} />
+          <Box
+            list="recebido" title="Recebido" cents={received.reduce((n, m) => n + m.cents, 0)}
+            note={plural(payments, 'pagamento', 'pagamentos')} tint={color.green}
+          />
+          <Box list="atraso" title="Em atraso" cents={left(late)} note={cards(late.length)} tint={color.red} />
+          <Box list="repasse" title="Repasse" cents={left(moved)} note={cards(moved.length)} tint={color.orange} />
+        </View>
         {!!routes.length && (
-          <Panel style={{ gap: 0 }}>
+          <Panel style={{ gap: 4 }}>
             <T v="heading">A receber por cidade</T>
             {routes.map((r) => (
-              <Tap key={r.city.id} label={r.city.name} onPress={() => router.push(`/cidade/${r.city.id}`)} style={[s.row, { minHeight: 54 }]}>
-                <View style={{ flex: 1 }}>
-                  <T v="strong">{r.city.name}</T>
-                  <T v="small" c={color.muted}>{plural(r.entries.length, 'cartão', 'cartões')}</T>
+              <Tap key={r.city.id} label={r.city.name} onPress={() => router.push(`/cidade/${r.city.id}`)} style={v.city}>
+                <View style={[s.row, { justifyContent: 'space-between' }]}>
+                  <T v="strong" style={{ flex: 1 }}>{r.city.name}</T>
+                  <T v="strong">{formatMoney(r.cents)}</T>
                 </View>
-                <T v="strong">{formatMoney(r.cents)}</T>
-                <Ionicons name="chevron-forward" size={18} color={color.muted} />
+                <View style={v.track}>
+                  <View style={[v.bar, { width: `${(r.cents / routes[0]!.cents) * 100}%` }]} />
+                </View>
               </Tap>
             ))}
           </Panel>
         )}
-        <Btn title="Produtos e preços" icon="pricetags-outline" tone="plain" onPress={() => router.push('/produtos')} />
         <Btn title="Avisos e cópia dos dados" icon="settings-outline" tone="plain" onPress={() => router.push('/ajustes')} />
       </Body>
     </View>
   );
 }
+
+const v = StyleSheet.create({
+  boxes: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  box: { flexGrow: 1, flexBasis: '45%', backgroundColor: color.surface, borderRadius: 18, padding: 14, gap: 2 },
+  city: { minHeight: 52, justifyContent: 'center', gap: 6 },
+  track: { height: 8, borderRadius: 4, backgroundColor: color.blueSoft, overflow: 'hidden' },
+  bar: { height: 8, borderRadius: 4, backgroundColor: color.blue },
+});

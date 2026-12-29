@@ -30,6 +30,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="cobrar" options={{ title: 'Cobrar', tabBarIcon: icon('navigate-circle', 'navigate-circle-outline'), tabBarBadge: due || undefined }} />
       <Tabs.Screen name="repasse" options={{ title: 'Repasse', tabBarIcon: icon('calendar', 'calendar-outline') }} />
       <Tabs.Screen name="resumo" options={{ title: 'Resumo', tabBarIcon: icon('wallet', 'wallet-outline') }} />
+      <Tabs.Screen name="produtos" options={{ title: 'Produtos', tabBarIcon: icon('pricetags', 'pricetags-outline') }} />
     </Tabs>
   );
 }

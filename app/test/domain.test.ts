@@ -58,14 +58,22 @@ test('repassar guarda o histórico', () => {
   assert.deepEqual(c.moves, [{ from: '2027-01-17', to: '2027-01-24', date: '2027-01-17' }]);
 });
 
-test('lembra o tipo que o cliente usa', () => {
-  const cards = [
-    card({ purchaseDate: '2026-10-01', lines: [line({ detail: 'Omo' })] }),
-    card({ purchaseDate: '2026-12-01', lines: [line({ detail: 'Ariel' })] }),
-    ...Array.from({ length: 5 }, () => card({ customerId: 'outro', lines: [line({ detail: 'Coco' })] })),
-  ];
-  assert.equal(d.detailSuggestions(cards, 'p-sabao', 'u').at(-1), 'Coco');
-  assert.equal(d.detailSuggestions(cards, 'p-sabao')[0], 'Coco');
+test('produto sempre em maiúsculo e preço achado pelo começo do nome', () => {
+  const [l] = d.upperLines(card({ lines: [line({ name: 'Água sanitária', detail: 'flor de pera' })] })).lines;
+  assert.equal(d.lineLabel(l!), 'ÁGUA SANITÁRIA FLOR DE PERA');
+  assert.equal(d.productFor(d.SEED_PRODUCTS, 'sabao ariel')?.priceCents, 2500);
+  assert.equal(d.productFor(d.SEED_PRODUCTS, 'PANO'), undefined);
+  assert.equal(d.productFor(d.SEED_PRODUCTS, ''), undefined);
+});
+
+test('recebido soma por mês, do mais novo para o mais antigo', () => {
+  const pay = (id: string, date: string, cents: number) => ({ id, date, cents });
+  const months = d.receivedByMonth(
+    [card({ payments: [pay('a', '2026-12-05', 1000), pay('b', '2027-01-02', 500)] }), card({ payments: [pay('c', '2026-12-20', 700)] }),
+      card({ customerId: 'sumiu', payments: [pay('z', '2026-12-20', 900)] })],
+    new Map([['u', customer()]]), new Map([['x', { id: 'x', name: 'Ingá' }]]),
+  );
+  assert.deepEqual(months.map((m) => [m.month, m.cents, m.payments.map((p) => p.id)]), [['2027-01', 500, ['b']], ['2026-12', 1700, ['c', 'a']]]);
 });
 
 test('rota em ordem de rua e número; aviso soma o dia e conta os repassados', () => {

@@ -22,8 +22,9 @@ O app substitui o cartão de papel: guarda clientes e compras no celular, funcio
 | Arrastar e desfazer        | Arrastar o cliente para a direita recebe, para a esquerda repassa; as duas ações podem ser desfeitas            |
 | Avisos no celular          | Notificação local nos dias de cobrança, na hora escolhida, sem precisar de internet                             |
 | Cidades e clientes         | Tela inicial com busca e lista de A a Z; cadastro com endereço, telefone, CPF e final do cartão do Bolsa Família              |
+| Ficha do cliente           | É o próprio cartão, como o de papel; o mais novo fica em cima e, com tudo pago, aparece um em branco |
 | Cartão de compra           | Escreve a quantidade no quadradinho e o valor aparece sozinho; o valor também pode ser digitado; vencimento padrão de 30 dias                  |
-| Tipo do produto            | Anota qual sabão ou amaciante o cliente usa, sugere os tipos já vendidos e mostra o que ele costuma levar       |
+| Tipo do produto            | Anota qual sabão ou amaciante o cliente usa e sugere os tipos já vendidos |
 | Mensagem no WhatsApp       | Texto pronto conforme o vencimento, que pode ser mudado antes de abrir o WhatsApp                               |
 | Produtos e preços          | Inclui, altera e remove produtos; cartões já salvos mantêm o preço antigo                                       |
 | Resumo                     | Total a receber, recebido no mês, atrasos e valor por cidade                                                    |
@@ -36,9 +37,9 @@ O app substitui o cartão de papel: guarda clientes e compras no celular, funcio
 
 Os clientes que aparecem nas telas são inventados.
 
-| Cidades | Cobrar hoje | Repassar | Cliente | Nova compra |
-| ------- | ----------- | -------- | ------- | ----------- |
-| ![Cidades](docs/screenshots/cidades.jpg) | ![Cobrar hoje](docs/screenshots/cobrar.jpg) | ![Repassar](docs/screenshots/repassar.jpg) | ![Cliente](docs/screenshots/cliente.jpg) | ![Nova compra](docs/screenshots/nova-compra.jpg) |
+| Cidades | Cobrar hoje | Repassar | Aba Repasse | Cliente | Produtos do cartão |
+| ------- | ----------- | -------- | ----------- | ------- | ------------------ |
+| ![Cidades](docs/screenshots/cidades.jpg) | ![Cobrar hoje](docs/screenshots/cobrar.jpg) | ![Repassar](docs/screenshots/repassar.jpg) | ![Aba Repasse](docs/screenshots/repasse.jpg) | ![Cliente](docs/screenshots/cliente.jpg) | ![Produtos do cartão](docs/screenshots/produtos-do-cartao.jpg) |
 
 ---
 

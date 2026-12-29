@@ -26,8 +26,8 @@ export default function TabsLayout() {
         tabBarBadgeStyle: { backgroundColor: color.orange, color: '#fff', fontFamily: font.strong, fontSize: 12 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Cobrar', tabBarIcon: icon('navigate-circle', 'navigate-circle-outline'), tabBarBadge: due || undefined }} />
-      <Tabs.Screen name="cidades" options={{ title: 'Cidades', tabBarIcon: icon('business', 'business-outline') }} />
+      <Tabs.Screen name="index" options={{ title: 'Cidades', tabBarIcon: icon('business', 'business-outline') }} />
+      <Tabs.Screen name="cobrar" options={{ title: 'Cobrar', tabBarIcon: icon('navigate-circle', 'navigate-circle-outline'), tabBarBadge: due || undefined }} />
       <Tabs.Screen name="resumo" options={{ title: 'Resumo', tabBarIcon: icon('wallet', 'wallet-outline') }} />
     </Tabs>
   );

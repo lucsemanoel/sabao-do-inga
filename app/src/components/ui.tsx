@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState, type ComponentProps, type ReactNode, type Ref } from 'react';
+import { useState, type ComponentProps, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextProps, type TextStyle, type ViewStyle,
@@ -118,14 +118,14 @@ export function Panel({ children, style }: { children: ReactNode; style?: StyleP
 }
 
 export function Field({
-  label, inputStyle, ref, ...props
-}: Omit<ComponentProps<typeof TextInput>, 'style'> & {
-  label: string; inputStyle?: StyleProp<TextStyle>; ref?: Ref<TextInput>;
+  label, hideLabel, inputStyle, ref, ...props
+}: Omit<ComponentProps<typeof TextInput>, 'style' | 'ref'> & {
+  label: string; hideLabel?: boolean; inputStyle?: StyleProp<TextStyle>; ref?: Ref<ComponentRef<typeof TextInput>>;
 }) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 5, flexShrink: 1 }}>
-      <T v="small" c={focused ? color.blue : color.muted}>{label}</T>
+      {!hideLabel && <T v="small" c={focused ? color.blue : color.muted}>{label}</T>}
       <TextInput
         ref={ref}
         accessibilityLabel={label}
@@ -145,11 +145,12 @@ const centsText = (cents: number) =>
 
 /** Digita só os números: 5000 vira 50,00. */
 export function MoneyField({
-  label, cents, onChange, autoFocus,
-}: { label: string; cents: number; onChange: (cents: number) => void; autoFocus?: boolean }) {
+  label, hideLabel, cents, onChange, autoFocus,
+}: { label: string; hideLabel?: boolean; cents: number; onChange: (cents: number) => void; autoFocus?: boolean }) {
   return (
     <Field
       label={label}
+      hideLabel={hideLabel}
       autoFocus={autoFocus}
       value={cents ? centsText(cents) : ''}
       placeholder="0,00"

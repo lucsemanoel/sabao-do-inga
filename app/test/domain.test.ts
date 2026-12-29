@@ -37,6 +37,10 @@ test('dinheiro, CPF e telefone', () => {
 test('dois sabões dão 50 reais e valor digitado à mão mantém a proporção', () => {
   assert.equal(d.withQty(line({ qty: 0, totalCents: 0 }), 2, 2500).totalCents, 5000);
   assert.equal(d.withQty(line({ qty: 2, totalCents: 4000 }), 3, 2500).totalCents, 6000);
+  // Apagar a quantidade para escrever outra não perde o preço que o cartão já tinha.
+  const cleared = d.withQty(line({ qty: 2, totalCents: 4000 }), 0, 2000);
+  assert.equal(cleared.totalCents, 0);
+  assert.equal(d.withQty(cleared, 3, 2000).totalCents, 6000);
 });
 
 test('pagamento em partes, sem passar do que falta', () => {

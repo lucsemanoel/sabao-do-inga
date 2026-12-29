@@ -1,40 +1,59 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { KeyboardAvoidingView, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DateField } from '../components/Calendar';
-import { Body, Btn, Chip, Field, goBack, Header, IconBtn, MoneyField, Panel, s, T, Tap } from '../components/ui';
+import { Body, Btn, Chip, Field, goBack, Header, MoneyField, Panel, s, T, Tap } from '../components/ui';
 import {
-  addDays, cardTotal, DEFAULT_TERM_DAYS, detailSuggestions, formatMoney, maskCpf, maskPhone, normalize, plural, withQty,
+  addDays, cardTotal, DEFAULT_TERM_DAYS, detailSuggestions, digits, formatMoney, maskCpf, maskPhone, normalize, plural, withQty,
   type Card, type Customer, type Line, type Product,
 } from '../lib/domain';
 import { getData, newId, useData, useToday, write, type Write } from '../lib/store';
-import { color } from '../lib/theme';
+import { color, font } from '../lib/theme';
 import { askConfirm, buzz, showToast } from '../lib/ui-store';
 
 type Params = { cityId?: string; customerId?: string; cardId?: string; only?: 'customer' };
 
-function LineEditor({
+/** Uma linha do cartão: escreve a quantidade no quadradinho e o valor aparece sozinho. */
+function LineRow({
   line, price, suggestions, onChange,
-}: { line: Line; price: number; suggestions: string[]; onChange: (line: Line | null) => void }) {
-  const step = (by: number) => {
-    const qty = line.qty + by;
-    onChange(qty > 0 ? withQty(line, qty, price) : null);
-  };
+}: { line: Line; price: number; suggestions: string[]; onChange: (line: Line) => void }) {
+  const box = useRef<ComponentRef<typeof TextInput>>(null);
+  // Guarda o preço de cada um, para não se perder enquanto a quantidade é apagada e escrita de novo.
+  const [unit, setUnit] = useState(line.qty ? line.totalCents / line.qty : price);
+  const name = line.name || 'outro produto';
   return (
-    <View style={{ gap: 10 }}>
-      <View style={[s.row, { alignItems: 'flex-end' }]}>
-        <View style={v.stepper}>
-          <IconBtn icon={line.qty > 1 ? 'remove' : 'trash-outline'} label="Tirar um" onPress={() => step(-1)} />
-          <T v="heading" style={{ minWidth: 30, textAlign: 'center' }}>{line.qty}</T>
-          <IconBtn icon="add" label="Mais um" onPress={() => step(1)} />
-        </View>
+    <View style={v.line}>
+      <View style={s.row}>
+        <Field
+          ref={box} label={`Quantidade de ${name}`} hideLabel value={line.qty ? String(line.qty) : ''}
+          keyboardType="number-pad" inputMode="numeric" selectTextOnFocus inputStyle={v.qty}
+          onChangeText={(text) => onChange(withQty(line, Number(digits(text).slice(0, 3)), unit))}
+        />
         <View style={{ flex: 1 }}>
-          <MoneyField label="Valor" cents={line.totalCents} onChange={(totalCents) => onChange({ ...line, totalCents })} />
+          {line.productId ? (
+            <Pressable onPress={() => box.current?.focus()} accessible={false} style={v.name}>
+              <T style={{ fontSize: 17 }}>{line.name}</T>
+            </Pressable>
+          ) : (
+            <Field label="Nome do produto" hideLabel placeholder="Nome" value={line.name} onChangeText={(text) => onChange({ ...line, name: text })} />
+          )}
+        </View>
+        <View style={{ width: 108 }}>
+          {line.qty ? (
+            <MoneyField
+              label={`Valor de ${name}`} hideLabel cents={line.totalCents}
+              onChange={(totalCents) => {
+                if (totalCents) setUnit(totalCents / line.qty);
+                onChange({ ...line, totalCents });
+              }}
+            />
+          ) : (
+            <T c={color.muted} style={{ textAlign: 'right', paddingRight: 14 }}>{unit ? formatMoney(Math.round(unit)) : ''}</T>
+          )}
         </View>
       </View>
-      {line.productId ? (
+      {!!line.productId && !!line.qty && (
         <>
           <Field
             label={`Qual ${line.name.toLowerCase()}?`}
@@ -48,36 +67,31 @@ function LineEditor({
             </View>
           )}
         </>
-      ) : (
-        <Field label="Nome do produto" value={line.name} onChangeText={(name) => onChange({ ...line, name })} />
       )}
     </View>
   );
 }
 
+const blankLine = (product: Product | null): Line => ({
+  id: newId(), productId: product?.id ?? null, name: product?.name ?? '', detail: '', qty: product ? 0 : 1, totalCents: 0,
+});
+
 function ProductItem({
   product, lines, suggestions, onAdd, onChange,
-}: {
-  product: Product; lines: Line[]; suggestions: string[]; onAdd: () => void;
-  onChange: (id: string, line: Line | null) => void;
-}) {
-  if (!lines.length)
-    return (
-      <Tap onPress={onAdd} label={`Adicionar ${product.name}`} style={v.product}>
-        <T style={{ flex: 1, fontSize: 17 }}>{product.name}</T>
-        <T c={color.muted}>{formatMoney(product.priceCents)}</T>
-        <Ionicons name="add-circle" size={30} color={color.blue} />
-      </Tap>
-    );
+}: { product: Product; lines: Line[]; suggestions: string[]; onAdd: () => void; onChange: (line: Line) => void }) {
+  // A linha vazia já nasce com id: ao digitar, ela entra no cartão sem fechar o teclado.
+  const [blank] = useState(() => blankLine(product));
+  const shown = lines.length ? lines : [blank];
   return (
-    <View style={v.selected}>
-      <T v="heading">{product.name}</T>
-      {lines.map((line) => (
-        <LineEditor key={line.id} line={line} price={product.priceCents} suggestions={suggestions} onChange={(l) => onChange(line.id, l)} />
+    <View style={v.product}>
+      {shown.map((line) => (
+        <LineRow key={line.id} line={line} price={product.priceCents} suggestions={suggestions} onChange={onChange} />
       ))}
-      <Tap onPress={onAdd} label={`Outro tipo de ${product.name}`} style={{ paddingVertical: 8, alignSelf: 'flex-start' }}>
-        <T v="strong" c={color.blue}>+ Outro tipo de {product.name.toLowerCase()}</T>
-      </Tap>
+      {shown.every((l) => l.qty) && (
+        <Tap onPress={onAdd} label={`Outro tipo de ${product.name}`} style={{ paddingBottom: 12, alignSelf: 'flex-start' }}>
+          <T v="strong" c={color.blue}>+ Outro tipo de {product.name.toLowerCase()}</T>
+        </Tap>
+      )}
     </View>
   );
 }
@@ -163,14 +177,9 @@ export default function Venda() {
 
   const editCustomer = (patch: Partial<Customer>) => { setCustomer({ ...customer, ...patch }); setChanged(true); setError(''); };
   const editCard = (patch: Partial<Card>) => { setCard({ ...card, ...patch }); setChanged(true); setError(''); };
-  const setLine = (id: string, line: Line | null) =>
-    editCard({ lines: card.lines.flatMap((l) => (l.id !== id ? [l] : line ? [line] : [])) });
-  const addLine = (product: Product | null) =>
+  const setLine = (line: Line) =>
     editCard({
-      lines: [...card.lines, {
-        id: newId(), productId: product?.id ?? null, name: product?.name ?? '', detail: '',
-        qty: 1, totalCents: product?.priceCents ?? 0,
-      }],
+      lines: card.lines.some((l) => l.id === line.id) ? card.lines.map((l) => (l.id === line.id ? line : l)) : [...card.lines, line],
     });
 
   if (!savedCustomer && !cityById.has(customer.cityId)) return <Header title="Cadastro não encontrado" back />;
@@ -181,8 +190,9 @@ export default function Venda() {
     const writes: Write[] = [];
     if (showCustomer) writes.push({ kind: 'customer', data: { ...customer, name, street: customer.street.trim() } });
     if (!onlyCustomer) {
-      const lines = card.lines.map((l) => ({ ...l, name: l.name.trim(), detail: l.detail.trim() }));
-      if (!lines.length) return setError('Toque em um produto para colocar no cartão.');
+      // Sem quantidade, o produto não entra no cartão.
+      const lines = card.lines.filter((l) => l.qty).map((l) => ({ ...l, name: l.name.trim(), detail: l.detail.trim() }));
+      if (!lines.length) return setError('Escreva a quantidade de pelo menos um produto.');
       if (lines.some((l) => !l.name)) return setError('Escreva o nome do outro produto.');
       if (lines.some((l) => !l.totalCents)) return setError('Tem produto sem valor.');
       if (card.dueDate < card.purchaseDate) return setError('O vencimento está antes da data da compra.');
@@ -254,19 +264,24 @@ export default function Venda() {
               </View>
             </Panel>
             <Panel style={{ gap: 0, paddingVertical: 8 }}>
+              <View style={[s.row, { paddingVertical: 6 }]}>
+                <T v="small" c={color.muted} style={{ width: 56, textAlign: 'center' }}>Quant.</T>
+                <T v="small" c={color.muted} style={{ flex: 1 }}>Produto</T>
+                <T v="small" c={color.muted} style={{ paddingRight: 14 }}>Valor</T>
+              </View>
               {products.map((p) => (
                 <ProductItem
                   key={p.id} product={p} lines={card.lines.filter((l) => l.productId === p.id)}
                   suggestions={detailSuggestions(cards, p.id, customer.id)}
-                  onAdd={() => addLine(p)} onChange={setLine}
+                  onAdd={() => setLine(blankLine(p))} onChange={setLine}
                 />
               ))}
               {others.map((l) => (
-                <View key={l.id} style={v.selected}>
-                  <LineEditor line={l} price={0} suggestions={[]} onChange={(x) => setLine(l.id, x)} />
+                <View key={l.id} style={v.product}>
+                  <LineRow line={l} price={0} suggestions={[]} onChange={setLine} />
                 </View>
               ))}
-              <Tap onPress={() => addLine(null)} label="Outro produto" style={{ paddingVertical: 14 }}>
+              <Tap onPress={() => setLine(blankLine(null))} label="Outro produto" style={{ paddingVertical: 14 }}>
                 <T v="strong" c={color.blue}>+ Outro produto</T>
               </Tap>
             </Panel>
@@ -295,12 +310,10 @@ export default function Venda() {
 }
 
 const v = StyleSheet.create({
-  product: { ...s.row, minHeight: 58, borderBottomWidth: 1, borderBottomColor: color.line },
-  selected: {
-    gap: 14, marginHorizontal: -8, marginVertical: 6, padding: 12, borderRadius: 14,
-    backgroundColor: '#F2F8FD', borderWidth: 1.5, borderColor: '#B9D7EF',
-  },
-  stepper: { ...s.row, gap: 4 },
+  product: { borderBottomWidth: 1, borderBottomColor: color.line },
+  line: { gap: 10, paddingVertical: 8 },
+  qty: { width: 56, paddingHorizontal: 4, textAlign: 'center', fontFamily: font.strong },
+  name: { minHeight: 50, justifyContent: 'center' },
   digits: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   digit: {
     width: '17.6%', minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center',

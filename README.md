@@ -20,8 +20,8 @@ O app substitui o cartão de papel: guarda clientes e compras no celular, funcio
 | Repassar                   | Muda o dia da cobrança, guarda o histórico e sugere o próximo dia em que já há rota naquela cidade              |
 | Arrastar e desfazer        | Arrastar o cliente para a direita recebe, para a esquerda repassa; as duas ações podem ser desfeitas            |
 | Avisos no celular          | Notificação local nos dias de cobrança, na hora escolhida, sem precisar de internet                             |
-| Cidades e clientes         | Listas de A a Z com busca; cadastro com endereço, telefone, CPF e final do cartão do Bolsa Família              |
-| Cartão de compra           | Quantidade calcula o valor sozinha, que também pode ser digitado; vencimento padrão de 30 dias                  |
+| Cidades e clientes         | Tela inicial com busca e lista de A a Z; cadastro com endereço, telefone, CPF e final do cartão do Bolsa Família              |
+| Cartão de compra           | Escreve a quantidade no quadradinho e o valor aparece sozinho; o valor também pode ser digitado; vencimento padrão de 30 dias                  |
 | Tipo do produto            | Anota qual sabão ou amaciante o cliente usa, sugere os tipos já vendidos e mostra o que ele costuma levar       |
 | Mensagem no WhatsApp       | Texto pronto conforme o vencimento, que pode ser mudado antes de abrir o WhatsApp                               |
 | Produtos e preços          | Inclui, altera e remove produtos; cartões já salvos mantêm o preço antigo                                       |
@@ -36,9 +36,9 @@ O app substitui o cartão de papel: guarda clientes e compras no celular, funcio
 
 As telas usam os dados de exemplo do próprio app.
 
-| Cobrar hoje | Repassar | Cliente | Nova compra |
-| ----------- | -------- | ------- | ----------- |
-| ![Cobrar hoje](docs/screenshots/cobrar.jpg) | ![Repassar](docs/screenshots/repassar.jpg) | ![Cliente](docs/screenshots/cliente.jpg) | ![Nova compra](docs/screenshots/nova-compra.jpg) |
+| Cidades | Cobrar hoje | Repassar | Cliente | Nova compra |
+| ------- | ----------- | -------- | ------- | ----------- |
+| ![Cidades](docs/screenshots/cidades.jpg) | ![Cobrar hoje](docs/screenshots/cobrar.jpg) | ![Repassar](docs/screenshots/repassar.jpg) | ![Cliente](docs/screenshots/cliente.jpg) | ![Nova compra](docs/screenshots/nova-compra.jpg) |
 
 ---
 
@@ -64,7 +64,7 @@ O token vai no cabeçalho `Authorization: Bearer <token>`.
 │   ├── assets/                 # Logo, mascote e ícones
 │   ├── src/
 │   │   ├── app/                # Telas (Expo Router)
-│   │   │   ├── (tabs)/         # Cobrar, Cidades e Resumo
+│   │   │   ├── (tabs)/         # Cidades (tela inicial), Cobrar e Resumo
 │   │   │   ├── cidade/[id].tsx # Clientes de uma cidade
 │   │   │   ├── cliente/[id].tsx
 │   │   │   ├── venda.tsx       # Cadastro de cliente e cartão

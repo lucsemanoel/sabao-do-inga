@@ -127,7 +127,7 @@ export const isOpen = (c: Card) => cardLeft(c) > 0;
 
 /** Mudou a quantidade: mantém o preço por unidade, mesmo que o valor tenha sido digitado à mão. */
 export function withQty(line: Line, qty: number, priceCents: number): Line {
-  const unit = line.qty > 0 ? line.totalCents / line.qty : priceCents;
+  const unit = line.qty > 0 && line.totalCents > 0 ? line.totalCents / line.qty : priceCents;
   return { ...line, qty, totalCents: Math.round(unit * qty) };
 }
 

@@ -1,0 +1,228 @@
+// Regras do fiado. Este arquivo não importa nada para poder ser testado direto no Node.
+
+export type City = { id: string; name: string };
+export type Product = { id: string; name: string; priceCents: number; order: number };
+export type Customer = {
+  id: string;
+  cityId: string;
+  name: string;
+  street: string;
+  number: string;
+  phone: string;
+  cpf: string;
+  /** Último número do cartão do Bolsa Família ('' quando não tem). */
+  bolsaFinal: string;
+};
+export type Line = {
+  id: string;
+  productId: string | null;
+  name: string;
+  /** O tipo que o cliente usa: "Ariel", "coco", "flor de pera"... */
+  detail: string;
+  qty: number;
+  totalCents: number;
+};
+export type Card = {
+  id: string;
+  customerId: string;
+  purchaseDate: string;
+  dueDate: string;
+  lines: Line[];
+  payments: { id: string; cents: number; date: string }[];
+  /** Cada vez que o cliente pediu para voltar outro dia. */
+  moves: { from: string; to: string; date: string }[];
+};
+
+export const DEFAULT_TERM_DAYS = 30;
+
+export const SEED_PRODUCTS: Product[] = (
+  [
+    ['sabao', 'Sabão', 2500],
+    ['amaciante', 'Amaciante', 1500],
+    ['lava-louca', 'Lava-louça', 800],
+    ['desinfetante', 'Desinfetante', 1000],
+    ['agua-sanitaria', 'Água sanitária', 800],
+    ['polidor', 'Polidor de alumínio', 900],
+    ['alvejante', 'Alvejante sem cloro', 1400],
+    ['cheirinho', 'Cheirinho de casa', 1200],
+    ['vassoura', 'Vassoura', 1300],
+    ['pa', 'Pá', 900],
+    ['rodo', 'Rodo', 1200],
+  ] as const
+).map(([id, name, priceCents], order) => ({ id: `p-${id}`, name, priceCents, order }));
+
+// ---- Datas: sempre 'AAAA-MM-DD' no fuso do aparelho ----
+
+const pad = (n: number) => String(n).padStart(2, '0');
+export const toISO = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/** Meio-dia evita que horário de verão empurre a data para o dia vizinho. */
+export const toDate = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y!, m! - 1, d!, 12);
+};
+export const addDays = (iso: string, days: number) => {
+  const d = toDate(iso);
+  d.setDate(d.getDate() + days);
+  return toISO(d);
+};
+export const daysBetween = (from: string, to: string) =>
+  Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000);
+export const formatDate = (iso: string) => iso.split('-').reverse().join('/');
+
+export const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+export const MONTHS = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+];
+export const weekday = (iso: string) => WEEKDAYS[toDate(iso).getDay()]!;
+export const longDate = (iso: string) => {
+  const d = toDate(iso);
+  return `${weekday(iso)}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`;
+};
+
+/** Semanas do mês (domingo a sábado); null nos espaços vazios. */
+export function monthGrid(year: number, month: number): (string | null)[][] {
+  const first = new Date(year, month, 1, 12);
+  const total = new Date(year, month + 1, 0, 12).getDate();
+  const cells: (string | null)[] = Array(first.getDay()).fill(null);
+  for (let d = 1; d <= total; d++) cells.push(toISO(new Date(year, month, d, 12)));
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+}
+
+// ---- Texto e números ----
+
+export const digits = (text: string) => text.replace(/\D/g, '');
+export const formatMoney = (cents: number) => {
+  const abs = Math.abs(Math.round(cents));
+  const reais = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${cents < 0 ? '-' : ''}R$ ${reais},${pad(abs % 100)}`;
+};
+export const maskCpf = (text: string) => {
+  const d = digits(text).slice(0, 11);
+  return d
+    .replace(/^(\d{3})(\d)/, '$1.$2')
+    .replace(/^(\d{3}\.\d{3})(\d)/, '$1.$2')
+    .replace(/^(\d{3}\.\d{3}\.\d{3})(\d)/, '$1-$2');
+};
+export const maskPhone = (text: string) => {
+  const d = digits(text).slice(0, 11);
+  if (d.length <= 2) return d;
+  const cut = d.length > 10 ? 7 : 6;
+  return `(${d.slice(0, 2)}) ${d.slice(2, cut)}${d.length > cut ? `-${d.slice(cut)}` : ''}`;
+};
+export const normalize = (text: string) =>
+  text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+export const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'pt-BR');
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export const lineLabel = (l: Pick<Line, 'name' | 'detail'>) => [l.name, l.detail].filter(Boolean).join(' ');
+
+// ---- Cartão ----
+
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+export const cardTotal = (c: Pick<Card, 'lines'>) => sum(c.lines.map((l) => l.totalCents));
+export const cardPaid = (c: Pick<Card, 'payments'>) => sum(c.payments.map((p) => p.cents));
+export const cardLeft = (c: Card) => Math.max(0, cardTotal(c) - cardPaid(c));
+export const isOpen = (c: Card) => cardLeft(c) > 0;
+
+/** Mudou a quantidade: mantém o preço por unidade, mesmo que o valor tenha sido digitado à mão. */
+export function withQty(line: Line, qty: number, priceCents: number): Line {
+  const unit = line.qty > 0 ? line.totalCents / line.qty : priceCents;
+  return { ...line, qty, totalCents: Math.round(unit * qty) };
+}
+
+export function receive(card: Card, cents: number, date: string, paymentId: string): Card {
+  const amount = Math.min(cents, cardLeft(card));
+  if (amount <= 0) return card;
+  return { ...card, payments: [...card.payments, { id: paymentId, cents: amount, date }] };
+}
+
+export function postpone(card: Card, to: string, date: string): Card {
+  if (to === card.dueDate) return card;
+  return { ...card, dueDate: to, moves: [...card.moves, { from: card.dueDate, to, date }] };
+}
+
+/** O que o cliente costuma levar: o tipo mais recente de cada produto. */
+export function usualItems(cards: Card[]): Line[] {
+  const latest = new Map<string, Line>();
+  for (const card of [...cards].sort((a, b) => b.purchaseDate.localeCompare(a.purchaseDate)))
+    for (const line of card.lines) {
+      const key = line.productId ?? normalize(line.name);
+      if (line.detail && !latest.has(key)) latest.set(key, line);
+    }
+  return [...latest.values()];
+}
+
+/** Tipos já usados para um produto: primeiro os deste cliente, depois os mais vendidos. */
+export function detailSuggestions(cards: Card[], productId: string, customerId?: string): string[] {
+  const seen = new Map<string, { text: string; score: number }>();
+  for (const card of cards)
+    for (const line of card.lines) {
+      if (line.productId !== productId || !line.detail) continue;
+      const key = normalize(line.detail);
+      const item = seen.get(key) ?? { text: line.detail, score: 0 };
+      item.score += card.customerId === customerId ? 1000 : 1;
+      seen.set(key, item);
+    }
+  return [...seen.values()].sort((a, b) => b.score - a.score).slice(0, 6).map((i) => i.text);
+}
+
+// ---- Rota do dia e avisos ----
+
+export type DueEntry = { card: Card; customer: Customer; city: City };
+
+export function openEntries(cards: Card[], customers: Map<string, Customer>, cities: Map<string, City>): DueEntry[] {
+  const out: DueEntry[] = [];
+  for (const card of cards) {
+    if (!isOpen(card)) continue;
+    const customer = customers.get(card.customerId);
+    const city = customer && cities.get(customer.cityId);
+    if (customer && city) out.push({ card, customer, city });
+  }
+  return out;
+}
+
+export type CityRoute = { city: City; entries: DueEntry[]; cents: number };
+
+/** Agrupa por cidade e ordena por rua e número, que é a ordem de passar nas casas. */
+export function groupRoute(entries: DueEntry[]): CityRoute[] {
+  const groups = new Map<string, CityRoute>();
+  for (const e of entries) {
+    const g = groups.get(e.city.id) ?? { city: e.city, entries: [], cents: 0 };
+    g.entries.push(e);
+    g.cents += cardLeft(e.card);
+    groups.set(e.city.id, g);
+  }
+  for (const g of groups.values())
+    g.entries.sort(
+      (a, b) =>
+        a.customer.street.localeCompare(b.customer.street, 'pt-BR') ||
+        (parseInt(a.customer.number) || 0) - (parseInt(b.customer.number) || 0) ||
+        byName(a.customer, b.customer),
+    );
+  return [...groups.values()].sort((a, b) => byName(a.city, b.city));
+}
+
+export type Reminder = { date: string; title: string; body: string };
+
+/** Um aviso por dia que tem cobrança, a partir de `from`. */
+export function buildReminders(entries: DueEntry[], from: string, max: number): Reminder[] {
+  const days = new Map<string, DueEntry[]>();
+  for (const e of entries) {
+    if (e.card.dueDate < from) continue;
+    days.set(e.card.dueDate, [...(days.get(e.card.dueDate) ?? []), e]);
+  }
+  return [...days.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(0, max)
+    .map(([date, list]) => {
+      const moved = list.filter((e) => e.card.moves.at(-1)?.to === date).length;
+      const cities = groupRoute(list).map((g) => g.city.name).join(', ');
+      const total = formatMoney(sum(list.map((e) => cardLeft(e.card))));
+      return {
+        date,
+        title: `Hoje tem ${plural(list.length, 'cobrança', 'cobranças')}: ${total}`,
+        body: `${cities}.${moved ? ` ${plural(moved, 'cliente repassado', 'clientes repassados')} para hoje.` : ''}`,
+      };
+    });
+}

@@ -1,0 +1,177 @@
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  addDays, cardLeft, formatDate, formatMoney, longDate, plural, postpone, receive, type DueEntry,
+} from '../lib/domain';
+import { newId, useData, useToday, write } from '../lib/store';
+import { color } from '../lib/theme';
+import { buzz, showToast, useUi } from '../lib/ui-store';
+import { Calendar } from './Calendar';
+import { Btn, Chip, MoneyField, s, Sheet, T, Tap } from './ui';
+
+const useEntry = (cardId: string | null) => useData().open.find((e) => e.card.id === cardId);
+
+/** Dias bons para voltar: prazos comuns e o próximo dia em que você já vai a essa cidade. */
+function DayChips({ entry, value, onChange }: { entry: DueEntry; value: string; onChange: (iso: string) => void }) {
+  const today = useToday();
+  const { open } = useData();
+  const next = open
+    .filter((e) => e.city.id === entry.city.id && e.card.id !== entry.card.id && e.card.dueDate > today)
+    .map((e) => e.card.dueDate)
+    .sort()[0];
+  const count = open.filter((e) => e.city.id === entry.city.id && e.card.dueDate === next).length;
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={s.wrap}>
+        {[1, 5, 7, 15, 30].map((n) => (
+          <Chip
+            key={n}
+            title={n === 1 ? 'Amanhã' : `${n} dias`}
+            selected={value === addDays(today, n)}
+            onPress={() => onChange(addDays(today, n))}
+          />
+        ))}
+      </View>
+      {next && (
+        <Chip
+          title={`Junto com ${entry.city.name}: ${formatDate(next)} (${plural(count, 'cobrança', 'cobranças')})`}
+          selected={value === next}
+          onPress={() => onChange(next)}
+        />
+      )}
+    </View>
+  );
+}
+
+function Receive({ entry, onClose }: { entry: DueEntry; onClose: () => void }) {
+  const today = useToday();
+  const { card, customer } = entry;
+  const left = cardLeft(card);
+  const [partial, setPartial] = useState(false);
+  const [cents, setCents] = useState(0);
+  const [date, setDate] = useState(card.dueDate > today ? card.dueDate : addDays(today, 7));
+  const amount = partial ? Math.min(cents, left) : left;
+  const rest = left - amount;
+
+  const confirm = () => {
+    let next = receive(card, amount, today, newId());
+    if (rest > 0) next = postpone(next, date, today);
+    write({ kind: 'card', data: next });
+    buzz.success();
+    showToast(`Recebido ${formatMoney(amount)} de ${customer.name}`, () => write({ kind: 'card', data: card }));
+    onClose();
+  };
+
+  return (
+    <>
+      <View>
+        <T c={color.muted}>Falta pagar</T>
+        <T v="hero" c={color.green}>{formatMoney(left)}</T>
+      </View>
+      <View style={s.row}>
+        <Chip title="Pagou tudo" selected={!partial} onPress={() => setPartial(false)} />
+        <Chip title="Pagou uma parte" selected={partial} onPress={() => setPartial(true)} />
+      </View>
+      {partial && (
+        <>
+          <MoneyField label="Quanto pagou" cents={cents} onChange={setCents} autoFocus />
+          {amount > 0 && rest > 0 && (
+            <>
+              <T v="strong">{`Cobrar os ${formatMoney(rest)} que faltam em ${formatDate(date)}`}</T>
+              <DayChips entry={entry} value={date} onChange={setDate} />
+            </>
+          )}
+        </>
+      )}
+      <Btn title={`Recebi ${formatMoney(amount)}`} icon="checkmark-circle" tone="success" disabled={!amount} onPress={confirm} />
+    </>
+  );
+}
+
+function Postpone({ entry, onClose }: { entry: DueEntry; onClose: () => void }) {
+  const today = useToday();
+  const { card, customer } = entry;
+  const [date, setDate] = useState(addDays(today, 7));
+  const [calendar, setCalendar] = useState(false);
+  const confirm = () => {
+    write({ kind: 'card', data: postpone(card, date, today) });
+    buzz.success();
+    showToast(`${customer.name} ficou para ${formatDate(date)}`, () => write({ kind: 'card', data: card }));
+    onClose();
+  };
+  return (
+    <>
+      <T c={color.muted}>{`Que dia voltar para receber ${formatMoney(cardLeft(card))}? Você recebe o aviso nesse dia.`}</T>
+      <DayChips entry={entry} value={date} onChange={setDate} />
+      {calendar
+        ? <Calendar value={date} min={today} onChange={(iso) => { setDate(iso); setCalendar(false); }} />
+        : <Btn title="Escolher no calendário" icon="calendar-outline" tone="plain" onPress={() => setCalendar(true)} />}
+      <Btn title={`Voltar ${longDate(date)}`} icon="checkmark-circle" onPress={confirm} />
+    </>
+  );
+}
+
+function ToastHost() {
+  const toast = useUi((u) => u.toast);
+  const { bottom } = useSafeAreaInsets();
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => useUi.setState({ toast: null }), toast.undo ? 6000 : 3500);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  if (!toast) return null;
+  return (
+    <Animated.View
+      key={toast.id}
+      entering={FadeInDown}
+      exiting={FadeOutDown}
+      accessibilityLiveRegion="polite"
+      style={{
+        position: 'absolute', left: 16, right: 16, bottom: bottom + 84, maxWidth: 560, marginHorizontal: 'auto',
+        backgroundColor: color.ink, borderRadius: 16, paddingLeft: 16, flexDirection: 'row', alignItems: 'center',
+      }}
+    >
+      <T c="#fff" style={{ flex: 1, paddingVertical: 14 }}>{toast.message}</T>
+      {toast.undo && (
+        <Tap
+          label="Desfazer"
+          onPress={() => { toast.undo!(); useUi.setState({ toast: null }); }}
+          style={{ padding: 14 }}
+        >
+          <T v="strong" c={color.greenBright}>Desfazer</T>
+        </Tap>
+      )}
+    </Animated.View>
+  );
+}
+
+/** Fica no topo do app: qualquer tela abre estes painéis. */
+export function ActionSheets() {
+  const { receiveCard, postponeCard, confirm } = useUi();
+  const receiving = useEntry(receiveCard);
+  const postponing = useEntry(postponeCard);
+  const close = () => useUi.setState({ receiveCard: null, postponeCard: null });
+  const closeConfirm = () => useUi.setState({ confirm: null });
+  return (
+    <>
+      <ToastHost />
+      <Sheet open={!!receiving} onClose={close} title={receiving?.customer.name ?? ''}>
+        {receiving && <Receive entry={receiving} onClose={close} />}
+      </Sheet>
+      <Sheet open={!!postponing} onClose={close} title={`Repassar ${postponing?.customer.name ?? ''}`}>
+        {postponing && <Postpone entry={postponing} onClose={close} />}
+      </Sheet>
+      <Sheet open={!!confirm} onClose={closeConfirm} title={confirm?.title ?? ''}>
+        <T c={color.muted}>{confirm?.message}</T>
+        <Btn
+          title={confirm?.action ?? ''}
+          tone={confirm?.danger ? 'danger' : 'primary'}
+          onPress={() => { closeConfirm(); confirm?.onConfirm(); }}
+        />
+        <Btn title="Voltar" tone="plain" onPress={closeConfirm} />
+      </Sheet>
+    </>
+  );
+}

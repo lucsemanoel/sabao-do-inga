@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "Sabão do Ingá",
+    "slug": "sabao-do-inga",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "br.com.sabaodoinga.fiado"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#083F6E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "br.com.sabaodoinga.fiado",
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "color": "#0A5794",
+          "defaultChannel": "cobrancas"
+        }
+      ]
+    ],
+    "scheme": "sabaodoinga"
+  }
+}

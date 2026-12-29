@@ -1,0 +1,27 @@
+import * as Haptics from 'expo-haptics';
+import { Platform } from 'react-native';
+import { create } from 'zustand';
+
+type Confirm = { title: string; message: string; action: string; danger?: boolean; onConfirm: () => void };
+type Toast = { id: number; message: string; undo?: () => void };
+
+export const useUi = create<{
+  receiveCard: string | null;
+  postponeCard: string | null;
+  confirm: Confirm | null;
+  toast: Toast | null;
+}>(() => ({ receiveCard: null, postponeCard: null, confirm: null, toast: null }));
+
+export const openReceive = (cardId: string) => useUi.setState({ receiveCard: cardId });
+export const openPostpone = (cardId: string) => useUi.setState({ postponeCard: cardId });
+export const askConfirm = (confirm: Confirm) => useUi.setState({ confirm });
+
+let toastId = 0;
+export const showToast = (message: string, undo?: () => void) =>
+  useUi.setState({ toast: { id: ++toastId, message, undo } });
+
+const native = Platform.OS !== 'web';
+export const buzz = {
+  tap: () => void (native && Haptics.selectionAsync()),
+  success: () => void (native && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)),
+};

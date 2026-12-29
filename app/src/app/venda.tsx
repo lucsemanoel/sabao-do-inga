@@ -95,7 +95,7 @@ function CustomerFields({ value, onChange }: { value: Customer; onChange: (patch
         </View>
       </View>
       <Field
-        label="Tel" value={value.phone} placeholder="(83) 90000-0000" keyboardType="number-pad" inputMode="numeric"
+        label="Tel" value={value.phone} keyboardType="number-pad" inputMode="numeric"
         onChangeText={(phone) => onChange({ phone: maskPhone(phone) })}
       />
       <Field

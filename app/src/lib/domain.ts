@@ -121,8 +121,12 @@ export const lineLabel = (l: Pick<Line, 'name' | 'detail'>) => [l.name, l.detail
 
 // ---- Cartão ----
 
-/** O nome do produto aparece sempre em letra maiúscula, mesmo nos cartões antigos. */
+/** Nomes de produto, cidade e cliente aparecem sempre em letra maiúscula, mesmo nos cartões antigos. */
 export const upperName = <P extends { name: string }>(p: P): P => ({ ...p, name: p.name.toUpperCase() });
+export const upperCustomer = (c: Customer): Customer => ({ ...upperName(c), street: c.street.toUpperCase() });
+/** Nas mensagens, tudo em maiúsculo parece grito: "RUA DO SOL" vira "Rua do Sol". */
+const gentle = (text: string) =>
+  text.toLowerCase().split(' ').map((w) => (/^(d[aeo]s?|e)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
 export const upperLines = (c: Card): Card => ({
   ...c, lines: c.lines.map((l) => ({ ...upperName(l), detail: l.detail.toUpperCase() })),
 });
@@ -272,11 +276,11 @@ export function byStreet(entries: DueEntry[]): { street: string; entries: DueEnt
 
 /** Texto pronto do WhatsApp; o Henrique pode mudar antes de enviar. */
 export function chargeMessage(customer: Customer, city: string, today: string, card?: Card): string {
-  const hello = `Oi ${customer.name.split(' ')[0]}, aqui é o Henrique do Sabão do Ingá 😊`;
+  const hello = `Oi ${gentle(customer.name.split(' ')[0]!)}, aqui é o Henrique do Sabão do Ingá 😊`;
   if (!card) return `${hello} Tudo bem? Está precisando de algum produto de limpeza?`;
   const value = formatMoney(cardLeft(card));
   if (card.dueDate === today)
-    return `${hello} Hoje estou em ${city} para receber o valor de ${value}. Passo aí${customer.street ? ` na ${customer.street}` : ''}, tudo bem?`;
+    return `${hello} Hoje estou em ${gentle(city)} para receber o valor de ${value}. Passo aí${customer.street ? ` na ${gentle(customer.street)}` : ''}, tudo bem?`;
   if (card.dueDate < today)
     return `${hello} O seu cartão de ${value} venceu em ${formatDate(card.dueDate)}. Qual o melhor dia para eu passar aí?`;
   return `${hello} Passando para lembrar do seu cartão de ${value}, que vence em ${formatDate(card.dueDate)}.`;

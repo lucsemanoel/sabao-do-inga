@@ -28,7 +28,7 @@ function DetailPicker({ value, options, onDone }: { value: string; options: stri
         </View>
       )}
       <Field
-        label="Ou escreva outro" autoCapitalize="characters" autoFocus={!options.length} value={text}
+        label="Ou escreva outro" upper autoFocus={!options.length} value={text}
         onChangeText={setText} returnKeyType="done" onSubmitEditing={done}
       />
       <Btn title="Pronto" onPress={done} />
@@ -95,7 +95,7 @@ function LineRow({ line, price, options = [], onChange }: { line: Line; price: n
       ) : (
         <View style={{ flex: 1 }}>
           <Field
-            label="Nome do produto" hideLabel grow autoCapitalize="characters" placeholder="Outro produto" value={line.name}
+            label="Nome do produto" hideLabel grow upper placeholder="Outro produto" value={line.name}
             inputStyle={{ paddingHorizontal: 8 }}
             onChangeText={(text) => onChange({ ...line, name: text })}
             // Escreveu a quantidade antes do nome: o preço entra quando o nome fica pronto.
@@ -132,8 +132,8 @@ function ProductItem({ product, lines, options, onChange }: { product: Product; 
 function CustomerFields({ value, onChange }: { value: Customer; onChange: (patch: Partial<Customer>) => void }) {
   return (
     <>
-      <Field inline grow label="Cliente" value={value.name} autoCapitalize="words" onChangeText={(name) => onChange({ name })} />
-      <Field inline grow label="Rua" value={value.street} autoCapitalize="words" onChangeText={(street) => onChange({ street })} />
+      <Field inline grow label="Cliente" upper value={value.name} onChangeText={(name) => onChange({ name })} />
+      <Field inline grow label="Rua" upper value={value.street} onChangeText={(street) => onChange({ street })} />
       <Field inline label="Número" value={value.number} keyboardType="number-pad" onChangeText={(number) => onChange({ number })} />
       <Field
         inline label="Tel" value={value.phone} keyboardType="number-pad" inputMode="numeric"
@@ -237,11 +237,11 @@ export function CardForm({
       // Quem não tocou em Salvar pode estar longe do fim da tela, onde o erro aparece.
       if (then || leave) showToast(message);
     };
-    const name = customer.name.trim();
+    const name = customer.name.trim().toUpperCase();
     if (!name) return fail('Escreva o nome do cliente.');
     const writes: Write[] = [];
     if (!savedCustomer || Object.keys(customerPatch).length)
-      writes.push({ kind: 'customer', data: { ...customer, name, street: customer.street.trim() } });
+      writes.push({ kind: 'customer', data: { ...customer, name, street: customer.street.trim().toUpperCase() } });
     // Na ficha sem cartão aberto, dá para corrigir só o cadastro.
     const justCustomer = onlyCustomer || (stay && !savedCard && writes.length > 0 && !Object.keys(cardPatch).length);
     if (!justCustomer) {
@@ -327,7 +327,7 @@ export function CardForm({
                   editCard({ purchaseDate, ...(automatic && { dueDate: addDays(purchaseDate, DEFAULT_TERM_DAYS) }) });
                 }}
               />
-              <DateField label="Vencimento" value={card.dueDate} onChange={(dueDate) => editCard({ dueDate })} />
+              <DateField label="Data do vencimento" value={card.dueDate} onChange={(dueDate) => editCard({ dueDate })} />
               <View style={v.head}>
                 <T v="small" c={color.muted} style={[s.cardLabel, { width: 44, textAlign: 'center' }]}>Und</T>
                 <T v="small" c={color.muted} style={[s.cardLabel, { flex: 1 }]}>Produto</T>

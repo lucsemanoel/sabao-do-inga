@@ -140,6 +140,9 @@ test('rota separa por rua sem ligar para acento ou maiúscula', () => {
 test('mensagem muda conforme o vencimento', () => {
   const m = (today: string) => d.chargeMessage(customer({ name: 'Ana Lima' }), 'Ingá', today, card());
   assert.match(m('2027-01-17'), /^Oi Ana,.*Hoje estou em Ingá para receber o valor de R\$ 25,00\. Passo aí na Rua A/);
+  const shouted = d.upperCustomer(customer({ name: 'Érica Lima', street: 'Rua do Sol' }));
+  assert.deepEqual([shouted.name, shouted.street], ['ÉRICA LIMA', 'RUA DO SOL']);
+  assert.match(d.chargeMessage(shouted, 'SERRA RAJADA', '2027-01-17', card()), /^Oi Érica,.* em Serra Rajada .* na Rua do Sol,/);
   assert.match(m('2027-01-20'), /venceu em 17\/01\/2027/);
   assert.match(m('2027-01-10'), /vence em 17\/01\/2027/);
 });

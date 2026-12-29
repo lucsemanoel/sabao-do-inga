@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { randomUUID } from 'expo-crypto';
 import { create } from 'zustand';
 import {
-  byName, newestFirst, openEntries, SEED_PRODUCTS, toISO, upperLines, upperName,
+  byName, newestFirst, openEntries, SEED_PRODUCTS, toISO, upperCustomer, upperLines, upperName,
   type Card, type City, type Customer, type Product,
 } from './domain';
 import { dropExamples, eraseDeleted, hasLeftovers } from './records';
@@ -123,8 +123,8 @@ function listOf<K extends Kind>(records: Map<string, Rec>, kind: K): DataOf[K][]
 const mapById = <T extends { id: string }>(list: T[]) => new Map(list.map((i) => [i.id, i]));
 
 function derive(records: Map<string, Rec>) {
-  const cities = listOf(records, 'city').sort(byName);
-  const customers = listOf(records, 'customer').sort(byName);
+  const cities = listOf(records, 'city').map(upperName).sort(byName);
+  const customers = listOf(records, 'customer').map(upperCustomer).sort(byName);
   const cards = listOf(records, 'card').map(upperLines).sort(newestFirst);
   const cityById = mapById(cities);
   const customerById = mapById(customers);

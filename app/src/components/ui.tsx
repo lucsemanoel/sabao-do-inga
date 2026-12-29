@@ -118,9 +118,11 @@ export function Panel({ children, style }: { children: ReactNode; style?: StyleP
 }
 
 export function Field({
-  label, hideLabel, grow, inline, inputStyle, ref, ...props
+  label, hideLabel, grow, inline, upper, inputStyle, ref, ...props
 }: Omit<ComponentProps<typeof TextInput>, 'style' | 'ref'> & {
   label: string; hideLabel?: boolean;
+  /** Mostra tudo em maiúsculo. Quem salva também converte. */
+  upper?: boolean;
   /** Abre outra linha quando o texto não cabe. O Enter não quebra linha. */
   grow?: boolean;
   /** Nome e texto na mesma linha, como no cartão de papel. */
@@ -137,6 +139,7 @@ export function Field({
         accessibilityLabel={label}
         placeholderTextColor="#74879A"
         maxFontSizeMultiplier={1.3}
+        {...(upper && { autoCapitalize: 'characters' })}
         {...props}
         {...(grow && {
           multiline: true, numberOfLines: Platform.OS === 'web' ? 1 : undefined, submitBehavior: 'blurAndSubmit', returnKeyType: 'done', scrollEnabled: false,
@@ -144,7 +147,7 @@ export function Field({
         })}
         onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); props.onBlur?.(e); }}
-        style={[s.input, grow && s.inputGrow, focused && s.inputOn, inline && s.inputInline, inputStyle]}
+        style={[s.input, grow && s.inputGrow, focused && s.inputOn, inline && s.inputInline, upper && !!props.value && { textTransform: 'uppercase' }, inputStyle]}
       />
     </View>
   );

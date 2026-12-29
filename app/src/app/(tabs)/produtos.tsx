@@ -12,7 +12,7 @@ function ProductForm({ product, isNew, onClose }: { product: Product; isNew: boo
   const [priceCents, setPrice] = useState(product.priceCents);
   return (
     <>
-      <Field label="Nome" autoCapitalize="characters" value={name} onChangeText={setName} autoFocus={isNew} />
+      <Field label="Nome" upper value={name} onChangeText={setName} autoFocus={isNew} />
       <MoneyField label="Preço de uma unidade" cents={priceCents} onChange={setPrice} />
       <T v="small" c={color.muted}>Os cartões já salvos continuam com o preço antigo.</T>
       <Btn
@@ -21,10 +21,10 @@ function ProductForm({ product, isNew, onClose }: { product: Product; isNew: boo
       />
       {!isNew && (
         <Btn
-          title="Tirar da lista" tone="plain"
+          title="Excluir da lista" tone="plain"
           onPress={() => {
             write({ kind: 'product', data: product, deleted: true });
-            showToast(`${product.name} saiu da lista.`, () => write({ kind: 'product', data: product }));
+            showToast(`${product.name} excluído da lista.`, () => write({ kind: 'product', data: product }));
             onClose();
           }}
         />

@@ -19,7 +19,7 @@ const LISTS = {
   repasse: { title: 'Repasse', empty: 'Ninguém repassado', tint: color.orange },
 };
 
-/** De quem é cada total do Resumo: primeiro as cidades; tocar em uma abre os clientes. */
+/** De quem é cada total do Resumo: primeiro as cidades; tocar em uma abre os clientes, cada um no seu quadro. */
 export default function Lista() {
   const { tipo } = useLocalSearchParams<{ tipo: string }>();
   const today = useToday();
@@ -55,7 +55,7 @@ export default function Lista() {
     if (!month || month === items[i - 1]?.month || items.every((x) => x.month === month)) return null;
     const name = MONTHS[Number(month.slice(5)) - 1]!;
     return (
-      <View style={[s.row, { paddingTop: 10 }]}>
+      <View style={[s.row, { paddingTop: 6, paddingLeft: 30, paddingRight: 16 }]}>
         <T v="small" c={color.muted} style={{ flex: 1 }}>{`${name[0]!.toUpperCase()}${name.slice(1)} de ${month.slice(0, 4)}`}</T>
         <T v="small" c={color.muted}>{formatMoney(items.reduce((n, x) => n + (x.month === month ? x.cents : 0), 0))}</T>
       </View>
@@ -72,33 +72,34 @@ export default function Lista() {
       </Header>
       <Body>
         {groups.map((g) => (
-          <Panel key={g.id} style={{ gap: 0, paddingVertical: 10 }}>
-            <Tap label={g.title} selected={isOpen(g.id)} onPress={() => setOpened(isOpen(g.id) ? '' : g.id)} style={[s.row, { minHeight: 48 }]}>
-              <View style={{ flex: 1 }}>
-                <T v="heading">{g.title}</T>
-                <T v="small" c={color.muted}>
-                  {tipo === 'recebido' ? plural(g.items.length, 'pagamento', 'pagamentos') : plural(g.items.length, 'cartão', 'cartões')}
-                </T>
-              </View>
-              <T v="heading" c={list.tint}>{formatMoney(g.cents)}</T>
-              <Ionicons name={isOpen(g.id) ? 'chevron-up' : 'chevron-down'} size={20} color={color.muted} />
-            </Tap>
+          <View key={g.id} style={{ gap: 8 }}>
+            <Panel style={{ paddingVertical: 10 }}>
+              <Tap label={g.title} selected={isOpen(g.id)} onPress={() => setOpened(isOpen(g.id) ? '' : g.id)} style={[s.row, { minHeight: 48 }]}>
+                <View style={{ flex: 1 }}>
+                  <T v="heading">{g.title}</T>
+                  <T v="small" c={color.muted}>
+                    {tipo === 'recebido' ? plural(g.items.length, 'pagamento', 'pagamentos') : plural(g.items.length, 'cartão', 'cartões')}
+                  </T>
+                </View>
+                <T v="heading" c={list.tint}>{formatMoney(g.cents)}</T>
+                <Ionicons name={isOpen(g.id) ? 'chevron-up' : 'chevron-down'} size={20} color={color.muted} />
+              </Tap>
+            </Panel>
             {isOpen(g.id) && g.items.map((i, index) => (
               <Fragment key={i.id}>
                 {monthHead(g, index)}
-                <Tap
-                  label={`Abrir ${i.name}`} onPress={() => router.push(`/cliente/${i.customerId}`)}
-                  style={[s.row, { minHeight: 58, paddingVertical: 6 }]}
-                >
-                  <View style={{ flex: 1 }}>
-                    <T v="strong">{i.name}</T>
-                    <T v="small" c={color.muted}>{i.note}</T>
-                  </View>
-                  <T v="strong" c={list.tint}>{formatMoney(i.cents)}</T>
-                </Tap>
+                <Panel style={{ marginLeft: 14, paddingVertical: 8 }}>
+                  <Tap label={`Abrir ${i.name}`} onPress={() => router.push(`/cliente/${i.customerId}`)} style={[s.row, { minHeight: 48 }]}>
+                    <View style={{ flex: 1 }}>
+                      <T v="strong">{i.name}</T>
+                      <T v="small" c={color.muted}>{i.note}</T>
+                    </View>
+                    <T v="strong" c={list.tint}>{formatMoney(i.cents)}</T>
+                  </Tap>
+                </Panel>
               </Fragment>
             ))}
-          </Panel>
+          </View>
         ))}
         {!groups.length && <Empty icon="wallet" title={list.empty} />}
       </Body>

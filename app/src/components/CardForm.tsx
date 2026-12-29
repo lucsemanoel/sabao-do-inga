@@ -9,7 +9,7 @@ import {
 } from '../lib/domain';
 import { getData, newId, useData, useToday, write, type Write } from '../lib/store';
 import { color, font, MAX_WIDTH } from '../lib/theme';
-import { askConfirm, buzz, openPostpone, openReceive, showToast } from '../lib/ui-store';
+import { askConfirm, buzz, openPayment, openPostpone, openReceive, showToast } from '../lib/ui-store';
 import { DateField } from './Calendar';
 import { Logo } from './Logo';
 import { Body, Btn, Chip, Field, goBack, Header, IconBtn, matches, MoneyField, s, Sheet, T, Tap } from './ui';
@@ -151,13 +151,22 @@ function CustomerFields({ value, onChange }: { value: Customer; onChange: (patch
   );
 }
 
-/** Pagamentos e repasses de um cartão. */
-export function CardHistory({ card }: { card: Card }) {
+/** Salva o que foi mudado na tela e só então segue. */
+export type AfterSaving = (go: () => void) => void;
+
+/** Pagamentos e repasses de um cartão. Tocar em um pagamento abre a correção. */
+export function CardHistory({ card, before = (go) => go() }: { card: Card; before?: AfterSaving }) {
   const paid = cardPaid(card);
   return (
     <>
       {card.payments.map((p) => (
-        <T key={p.id} v="small" c={color.green}>{`Pagou ${formatMoney(p.cents)} em ${formatDate(p.date)}`}</T>
+        <Tap
+          key={p.id} label={`Corrigir pagamento de ${formatMoney(p.cents)}`} onPress={() => before(() => openPayment(card.id, p.id))}
+          style={[s.row, { minHeight: 44 }]}
+        >
+          <T c={color.green} style={{ flexShrink: 1 }}>{`Pagou ${formatMoney(p.cents)} em ${formatDate(p.date)}`}</T>
+          <View style={v.square}><Ionicons name="pencil" size={15} color={color.blue} /></View>
+        </Tap>
       ))}
       {card.moves.map((m, i) => (
         <T key={i} v="small" c={color.orange}>{`Repassado de ${formatDate(m.from)} para ${formatDate(m.to)}`}</T>
@@ -174,7 +183,8 @@ export function CardHistory({ card }: { card: Card }) {
 export function CardForm({
   cityId = '', customerId = '', cardId = '', onlyCustomer = false, stay = false, top, children,
 }: {
-  cityId?: string; customerId?: string; cardId?: string; onlyCustomer?: boolean; stay?: boolean; top?: ReactNode; children?: ReactNode;
+  cityId?: string; customerId?: string; cardId?: string; onlyCustomer?: boolean; stay?: boolean; top?: ReactNode;
+  children?: (afterSaving: AfterSaving) => ReactNode;
 }) {
   const today = useToday();
   const navigation = useNavigation();
@@ -204,8 +214,9 @@ export function CardForm({
   const finish = (go: () => void) => setDone(() => go);
   usePreventRemove(changed, ({ data }) =>
     askConfirm({
-      title: 'Sair sem salvar?', message: 'O que você preencheu nesta tela vai se perder.', action: 'Sair sem salvar', danger: true,
-      onConfirm: () => finish(() => navigation.dispatch(data.action)),
+      title: 'Salvar antes de sair?', message: 'Você mudou esta tela e ainda não salvou.', action: 'Salvar e sair',
+      onConfirm: () => save({ leave: () => navigation.dispatch(data.action) }),
+      other: { action: 'Sair sem salvar', onPress: () => finish(() => navigation.dispatch(data.action)) },
     }),
   );
   useEffect(() => done?.(), [done]);
@@ -219,9 +230,15 @@ export function CardForm({
 
   if (!savedCustomer && !cityById.has(customer.cityId)) return <Header title="Cadastro não encontrado" back />;
 
-  const save = (then?: () => void) => {
+  /** `then` segue depois de salvar; `leave` sai da tela. */
+  const save = ({ then, leave }: { then?: () => void; leave?: () => void } = {}) => {
+    const fail = (message: string) => {
+      setError(message);
+      // Quem não tocou em Salvar pode estar longe do fim da tela, onde o erro aparece.
+      if (then || leave) showToast(message);
+    };
     const name = customer.name.trim();
-    if (!name) return setError('Escreva o nome do cliente.');
+    if (!name) return fail('Escreva o nome do cliente.');
     const writes: Write[] = [];
     if (!savedCustomer || Object.keys(customerPatch).length)
       writes.push({ kind: 'customer', data: { ...customer, name, street: customer.street.trim() } });
@@ -229,19 +246,24 @@ export function CardForm({
     const justCustomer = onlyCustomer || (stay && !savedCard && writes.length > 0 && !Object.keys(cardPatch).length);
     if (!justCustomer) {
       const unfinished = card.lines.find((l) => !l.productId && !l.qty && l.name.trim());
-      if (unfinished) return setError(`Escreva a quantidade de ${unfinished.name.trim()}.`);
+      if (unfinished) return fail(`Escreva a quantidade de ${unfinished.name.trim()}.`);
       // Sem quantidade, o produto não entra no cartão.
       const lines = card.lines.filter((l) => l.qty).map((l) => ({ ...l, name: l.name.trim(), detail: l.detail.trim() }));
-      if (!lines.length) return setError('Escreva a quantidade de pelo menos um produto.');
-      if (lines.some((l) => !l.name)) return setError('Escreva o nome do outro produto.');
-      if (lines.some((l) => !l.totalCents)) return setError('Tem produto sem valor.');
-      if (card.dueDate < card.purchaseDate) return setError('O vencimento está antes da data da compra.');
+      if (!lines.length) return fail('Escreva a quantidade de pelo menos um produto.');
+      if (lines.some((l) => !l.name)) return fail('Escreva o nome do outro produto.');
+      if (lines.some((l) => !l.totalCents)) return fail('Tem produto sem valor.');
+      if (card.dueDate < card.purchaseDate) return fail('O vencimento está antes da data da compra.');
       writes.push({ kind: 'card', data: upperLines({ ...card, lines }) });
     }
-    const commit = () => {
-      write(...writes);
+    const saved = () => {
       buzz.success();
       showToast(justCustomer ? 'Cliente salvo.' : `Cartão de ${name} salvo.`);
+    };
+    const commit = () => {
+      // Ao sair, grava só depois de desligar o aviso: gravar um cartão novo troca este formulário por outro.
+      if (leave) return finish(() => { write(...writes); saved(); leave(); });
+      write(...writes);
+      saved();
       if (!stay) return finish(() => (savedCustomer ? goBack() : router.replace(`/cliente/${customer.id}`)));
       setCustomerPatch({});
       setCardPatch({});
@@ -257,8 +279,8 @@ export function CardForm({
       });
     commit();
   };
-  /** Recebi e Repassar usam o cartão salvo: se algo mudou na tela, salva antes. */
-  const afterSaving = (go: () => void) => (changed ? save(go) : go());
+  /** Recebi, Repassar e a correção usam o cartão salvo: se algo mudou na tela, salva antes. */
+  const afterSaving: AfterSaving = (go) => (changed ? save({ then: go }) : go());
 
   const removeCustomer = () => {
     const mine = getData().cards.filter((c) => c.customerId === customer.id);
@@ -329,7 +351,7 @@ export function CardForm({
                 <T v="heading">Total</T>
                 <T v="heading">{formatMoney(cardTotal(card))}</T>
               </View>
-              {savedCard && <CardHistory card={savedCard} />}
+              {savedCard && <CardHistory card={savedCard} before={afterSaving} />}
             </>
           )}
         </View>
@@ -351,7 +373,7 @@ export function CardForm({
             <Btn compact title="Abrir no mapa" icon="map" tone="plain" style={{ flex: 1 }} onPress={() => openMap(savedCustomer, cityName)} />
           </View>
         )}
-        {children}
+        {children?.(afterSaving)}
         {onlyCustomer && <Btn title="Excluir cliente" icon="trash-outline" tone="plain" onPress={removeCustomer} />}
         {savedCard && !onlyCustomer && (
           <Tap onPress={removeCard} label="Excluir cartão" style={{ padding: 10, alignSelf: 'center' }}>

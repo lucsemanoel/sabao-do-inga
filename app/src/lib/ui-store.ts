@@ -2,19 +2,25 @@ import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
 import { create } from 'zustand';
 
-type Confirm = { title: string; message: string; action: string; danger?: boolean; onConfirm: () => void };
+type Confirm = {
+  title: string; message: string; action: string; danger?: boolean; onConfirm: () => void;
+  /** Outra saída, em vermelho, embaixo da principal. */
+  other?: { action: string; onPress: () => void };
+};
 type Toast = { id: number; message: string; undo?: () => void };
 
 export const useUi = create<{
   receiveCard: string | null;
   postponeCard: string | null;
+  payment: { cardId: string; paymentId: string } | null;
   message: { cardId?: string; customerId: string } | null;
   confirm: Confirm | null;
   toast: Toast | null;
-}>(() => ({ receiveCard: null, postponeCard: null, message: null, confirm: null, toast: null }));
+}>(() => ({ receiveCard: null, postponeCard: null, payment: null, message: null, confirm: null, toast: null }));
 
 export const openReceive = (cardId: string) => useUi.setState({ receiveCard: cardId });
 export const openPostpone = (cardId: string) => useUi.setState({ postponeCard: cardId });
+export const openPayment = (cardId: string, paymentId: string) => useUi.setState({ payment: { cardId, paymentId } });
 export const askConfirm = (confirm: Confirm) => useUi.setState({ confirm });
 
 let toastId = 0;

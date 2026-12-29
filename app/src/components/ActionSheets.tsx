@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  addDays, cardLeft, chargeMessage, formatDate, formatMoney, longDate, plural, postpone, receive, type Card, type Customer, type DueEntry,
+  addDays, cardLeft, changePayment, chargeMessage, formatDate, formatMoney, longDate, plural, postpone, receive, type Card, type Customer, type DueEntry,
 } from '../lib/domain';
 import { openWhatsapp } from '../lib/contact';
 import { newId, useData, useToday, write } from '../lib/store';
@@ -91,6 +91,36 @@ function Receive({ entry, onClose }: { entry: DueEntry; onClose: () => void }) {
   );
 }
 
+/** Conserta um pagamento salvo com o valor errado. */
+function FixPayment({ card, paymentId, name, onClose }: { card: Card; paymentId: string; name: string; onClose: () => void }) {
+  const [cents, setCents] = useState(0);
+  const paid = card.payments.find((p) => p.id === paymentId);
+  if (!paid) return null;
+  const fixed = changePayment(card, paymentId, cents);
+  const amount = fixed.payments.find((p) => p.id === paymentId)?.cents ?? 0;
+  const save = (next: Card, message: string) => {
+    write({ kind: 'card', data: next });
+    buzz.success();
+    showToast(message, () => write({ kind: 'card', data: card }));
+    onClose();
+  };
+  return (
+    <>
+      <T c={color.muted}>{`${name} · pagou ${formatMoney(paid.cents)} em ${formatDate(paid.date)}`}</T>
+      <MoneyField label="Valor certo" cents={cents} onChange={setCents} autoFocus />
+      {amount > 0 && <T v="strong">{cardLeft(fixed) ? `Vai faltar ${formatMoney(cardLeft(fixed))}` : 'O cartão fica pago'}</T>}
+      <Btn
+        title={amount ? `Salvar ${formatMoney(amount)}` : 'Salvar'} icon="checkmark-circle" tone="success" disabled={!amount}
+        onPress={() => save(fixed, `Pagamento corrigido para ${formatMoney(amount)}`)}
+      />
+      <Btn
+        title="Apagar este pagamento" icon="trash-outline" tone="plain"
+        onPress={() => save(changePayment(card, paymentId, 0), `Pagamento de ${formatMoney(paid.cents)} apagado`)}
+      />
+    </>
+  );
+}
+
 function Postpone({ entry, onClose }: { entry: DueEntry; onClose: () => void }) {
   const today = useToday();
   const { card, customer } = entry;
@@ -168,13 +198,15 @@ function ToastHost() {
 
 /** Fica no topo do app: qualquer tela abre estes painéis. */
 export function ActionSheets() {
-  const { receiveCard, postponeCard, message, confirm } = useUi();
+  const { receiveCard, postponeCard, payment, message, confirm } = useUi();
   const { customerById, cityById, cardById } = useData();
   const recipient = customerById.get(message?.customerId ?? '');
   const closeMessage = () => useUi.setState({ message: null });
   const receiving = useEntry(receiveCard);
   const postponing = useEntry(postponeCard);
   const close = () => useUi.setState({ receiveCard: null, postponeCard: null });
+  const closePayment = () => useUi.setState({ payment: null });
+  const paidCard = cardById.get(payment?.cardId ?? '');
   const closeConfirm = () => useUi.setState({ confirm: null });
   return (
     <>
@@ -184,6 +216,13 @@ export function ActionSheets() {
       </Sheet>
       <Sheet open={!!postponing} onClose={close} title={`Repassar ${postponing?.customer.name ?? ''}`}>
         {postponing && <Postpone entry={postponing} onClose={close} />}
+      </Sheet>
+      <Sheet open={!!payment && !!paidCard} onClose={closePayment} title="Corrigir pagamento">
+        {payment && paidCard && (
+          <FixPayment
+            card={paidCard} paymentId={payment.paymentId} name={customerById.get(paidCard.customerId)?.name ?? ''} onClose={closePayment}
+          />
+        )}
       </Sheet>
       <Sheet open={!!recipient} onClose={closeMessage} title={`Mensagem para ${recipient?.name ?? ''}`}>
         {recipient && (
@@ -200,6 +239,9 @@ export function ActionSheets() {
           tone={confirm?.danger ? 'danger' : 'primary'}
           onPress={() => { closeConfirm(); confirm?.onConfirm(); }}
         />
+        {confirm?.other && (
+          <Btn title={confirm.other.action} tone="danger" onPress={() => { closeConfirm(); confirm.other!.onPress(); }} />
+        )}
         <Btn title="Voltar" tone="plain" onPress={closeConfirm} />
       </Sheet>
     </>

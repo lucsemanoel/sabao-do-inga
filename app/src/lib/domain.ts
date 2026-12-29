@@ -149,6 +149,14 @@ export function receive(card: Card, cents: number, date: string, paymentId: stri
   return { ...card, payments: [...card.payments, { id: paymentId, cents: amount, date }] };
 }
 
+/** Corrige o valor de um pagamento, sem passar do total do cartão. Com zero, o pagamento sai. */
+export function changePayment(card: Card, paymentId: string, cents: number): Card {
+  const others = card.payments.filter((p) => p.id !== paymentId);
+  const amount = Math.min(cents, cardTotal(card) - cardPaid({ payments: others }));
+  if (amount <= 0) return { ...card, payments: others };
+  return { ...card, payments: card.payments.map((p) => (p.id === paymentId ? { ...p, cents: amount } : p)) };
+}
+
 export function postpone(card: Card, to: string, date: string): Card {
   if (to === card.dueDate) return card;
   return { ...card, dueDate: to, moves: [...card.moves, { from: card.dueDate, to, date }] };

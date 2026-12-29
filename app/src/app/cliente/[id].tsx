@@ -1,15 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { CardForm, CardHistory } from '../../components/CardForm';
+import { CardForm, CardHistory, type AfterSaving } from '../../components/CardForm';
 import { Btn, Header, IconBtn, s, T, Tag, Tap } from '../../components/ui';
 import { cardLeft, cardTotal, formatDate, formatMoney, isOpen, lineLabel, type Card } from '../../lib/domain';
 import { useData, useToday } from '../../lib/store';
 import { color } from '../../lib/theme';
 import { openPostpone, openReceive } from '../../lib/ui-store';
 
-/** Um cartão guardado, só para olhar. */
-function SavedCard({ card }: { card: Card }) {
+/** Um cartão guardado. */
+function SavedCard({ card, before }: { card: Card; before: AfterSaving }) {
   const today = useToday();
   const open = isOpen(card);
   return (
@@ -36,7 +36,7 @@ function SavedCard({ card }: { card: Card }) {
           <T v="heading">{formatMoney(cardTotal(card))}</T>
         </View>
       </View>
-      <CardHistory card={card} />
+      <CardHistory card={card} before={before} />
       {open && (
         <View style={s.row}>
           <Btn compact title="Recebi" icon="checkmark" tone="success" style={{ flex: 1 }} onPress={() => openReceive(card.id)} />
@@ -77,14 +77,18 @@ export default function Cliente() {
           ? <Btn title="Nova compra (cartão novo)" icon="add" tone="plain" onPress={() => router.push({ pathname: '/venda', params: { customerId: id } })} />
           : <T v="heading">Cartão novo</T>}
       >
-        {!!others.length && <T v="heading" style={{ marginTop: 8 }}>Outros cartões em aberto</T>}
-        {others.map((card) => <SavedCard key={card.id} card={card} />)}
-        {!!paid.length && (
-          <Tap label="Cartões pagos" onPress={() => setHistory(!history)} style={{ padding: 10, alignItems: 'center' }}>
-            <T v="strong" c={color.blue}>{history ? 'Esconder cartões pagos' : `Ver cartões pagos (${paid.length})`}</T>
-          </Tap>
+        {(before) => (
+          <>
+            {!!others.length && <T v="heading" style={{ marginTop: 8 }}>Outros cartões em aberto</T>}
+            {others.map((card) => <SavedCard key={card.id} card={card} before={before} />)}
+            {!!paid.length && (
+              <Tap label="Cartões pagos" onPress={() => setHistory(!history)} style={{ padding: 10, alignItems: 'center' }}>
+                <T v="strong" c={color.blue}>{history ? 'Esconder cartões pagos' : `Ver cartões pagos (${paid.length})`}</T>
+              </Tap>
+            )}
+            {history && paid.map((card) => <SavedCard key={card.id} card={card} before={before} />)}
+          </>
         )}
-        {history && paid.map((card) => <SavedCard key={card.id} card={card} />)}
       </CardForm>
     </View>
   );

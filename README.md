@@ -16,7 +16,7 @@ O app substitui o cartão de papel: guarda clientes e compras no celular, funcio
 | -------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Rota do dia                | Mês inteiro com as cobranças de cada dia; quem cobrar, por cidade e rua, com total, barra do que já foi recebido e lista de atrasados                |
 | Próximos dias              | Faixa com 14 dias e calendário que mostra quantas cobranças há em cada data                                     |
-| Receber                    | Pagamento total ou em partes; o que falta pode ganhar uma nova data                                             |
+| Receber                    | Pagamento total ou em partes; o que falta pode ganhar uma nova data; pagamento salvo errado pode ser corrigido ou apagado |
 | Repassar                   | Muda o dia da cobrança, guarda o histórico e sugere o próximo dia em que já há rota naquela cidade              |
 | Aba Repasse                | Junta quem foi repassado, por cidade, com o dia em que não pagou e o dia de voltar                              |
 | Arrastar e desfazer        | Arrastar o cliente para a direita recebe, para a esquerda repassa; as duas ações podem ser desfeitas            |
@@ -209,7 +209,7 @@ npm run typecheck
 
 | Onde      | O que os testes cobrem                                                                                                       |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `app/`    | Datas, valores, máscaras de CPF e telefone, pagamento em partes, repasse, rota por rua, avisos, mensagens e cópia em arquivo |
+| `app/`    | Datas, valores, máscaras de CPF e telefone, pagamento em partes e corrigido, repasse, rota por rua, avisos, mensagens e cópia em arquivo |
 | `server/` | Login, separação entre usuários, conflitos, exclusões, paginação e validação dos dados recebidos                             |
 
 Os testes não abrem as telas. Teclado, gestos, avisos e uso sem internet precisam ser conferidos em um celular.

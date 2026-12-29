@@ -52,6 +52,18 @@ test('pagamento em partes, sem passar do que falta', () => {
   assert.equal(d.receive(c, 100, '2027-01-17', 'z'), c);
 });
 
+test('corrigir um pagamento errado, sem passar do total, e apagar', () => {
+  const c = card({ lines: [line({ totalCents: 5000 })], payments: [{ id: 'a', cents: 25, date: '2026-12-29' }, { id: 'b', cents: 1000, date: '2026-12-30' }] });
+  const fixed = d.changePayment(c, 'a', 2500);
+  assert.deepEqual(fixed.payments, [{ id: 'a', cents: 2500, date: '2026-12-29' }, c.payments[1]]);
+  assert.equal(d.cardLeft(fixed), 1500);
+  assert.equal(d.changePayment(c, 'a', 9999).payments[0]!.cents, 4000);
+  assert.deepEqual(d.changePayment(c, 'a', 0).payments, [c.payments[1]]);
+  // Marcado como pago por engano: volta a dever.
+  const paid = d.receive(card(), 2500, '2026-12-29', 'x');
+  assert.equal(d.isOpen(d.changePayment(paid, 'x', 1000)), true);
+});
+
 test('repassar guarda o histórico', () => {
   const c = d.postpone(card(), '2027-01-24', '2027-01-17');
   assert.equal(c.dueDate, '2027-01-24');

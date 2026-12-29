@@ -1,0 +1,219 @@
+<p align="center">
+  <img src="app/assets/logo.png" alt="Sabão do Ingá, outro melhor não há" width="420">
+</p>
+
+# Sabão do Ingá
+
+Aplicativo de cobrança do fiado para quem vende produtos de limpeza de porta em porta, em várias cidades. Feito em React Native (Expo), com um servidor opcional em Node.js.
+
+O app substitui o cartão de papel: guarda clientes e compras no celular, funciona sem internet, mostra a rota de cobrança do dia separada por cidade e rua, e avisa de manhã quando há alguém para cobrar. O servidor guarda uma cópia dos dados e os leva para outro aparelho.
+
+---
+
+## Funcionalidades
+
+| Funcionalidade             | Descrição                                                                                                       |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Rota do dia                | Quem cobrar hoje, por cidade e rua, com total, barra do que já foi recebido e lista de atrasados                |
+| Próximos dias              | Faixa com 14 dias e calendário que mostra quantas cobranças há em cada data                                     |
+| Receber                    | Pagamento total ou em partes; o que falta pode ganhar uma nova data                                             |
+| Repassar                   | Muda o dia da cobrança, guarda o histórico e sugere o próximo dia em que já há rota naquela cidade              |
+| Arrastar e desfazer        | Arrastar o cliente para a direita recebe, para a esquerda repassa; as duas ações podem ser desfeitas            |
+| Avisos no celular          | Notificação local nos dias de cobrança, na hora escolhida, sem precisar de internet                             |
+| Cidades e clientes         | Listas de A a Z com busca; cadastro com endereço, telefone, CPF e final do cartão do Bolsa Família              |
+| Cartão de compra           | Quantidade calcula o valor sozinha, que também pode ser digitado; vencimento padrão de 30 dias                  |
+| Tipo do produto            | Anota qual sabão ou amaciante o cliente usa, sugere os tipos já vendidos e mostra o que ele costuma levar       |
+| Mensagem no WhatsApp       | Texto pronto conforme o vencimento, que pode ser mudado antes de abrir o WhatsApp                               |
+| Produtos e preços          | Inclui, altera e remove produtos; cartões já salvos mantêm o preço antigo                                       |
+| Resumo                     | Total a receber, recebido no mês, atrasos e valor por cidade                                                    |
+| Cópia em arquivo           | Salva todos os dados em um arquivo e traz de volta                                                              |
+| Sincronização              | Opcional: envia as mudanças ao servidor quando há internet e recebe as de outro aparelho                        |
+| Dados de exemplo           | Clientes inventados para conhecer o app; nunca são enviados ao servidor                                         |
+
+---
+
+## Screenshots
+
+As telas usam os dados de exemplo do próprio app.
+
+| Cobrar hoje | Repassar | Cliente | Nova compra |
+| ----------- | -------- | ------- | ----------- |
+| ![Cobrar hoje](docs/screenshots/cobrar.jpg) | ![Repassar](docs/screenshots/repassar.jpg) | ![Cliente](docs/screenshots/cliente.jpg) | ![Nova compra](docs/screenshots/nova-compra.jpg) |
+
+---
+
+## Endpoints da API
+
+| Método | Endpoint       | Token | Descrição                                                                         |
+| ------ | -------------- | ----- | --------------------------------------------------------------------------------- |
+| GET    | `/saude`       | Não   | Diz se o servidor está no ar                                                      |
+| POST   | `/entrar`      | Não   | Recebe `login` e `password` e devolve o token (máximo de 10 tentativas por minuto) |
+| POST   | `/sair`        | Sim   | Encerra o token enviado                                                           |
+| POST   | `/sincronizar` | Sim   | Recebe as mudanças do aparelho e devolve as novidades desde o último `cursor`     |
+
+O token vai no cabeçalho `Authorization: Bearer <token>`.
+
+**Como a sincronização decide:** cada cidade, cliente, cartão e produto leva a hora da última alteração. Se o mesmo cartão for mudado em dois celulares sem internet, vale a alteração mais recente do cartão inteiro.
+
+---
+
+## Estrutura do Projeto
+
+```
+├── app/                        # Aplicativo (Expo)
+│   ├── assets/                 # Logo, mascote e ícones
+│   ├── src/
+│   │   ├── app/                # Telas (Expo Router)
+│   │   │   ├── (tabs)/         # Cobrar, Cidades e Resumo
+│   │   │   ├── cidade/[id].tsx # Clientes de uma cidade
+│   │   │   ├── cliente/[id].tsx
+│   │   │   ├── venda.tsx       # Cadastro de cliente e cartão
+│   │   │   ├── produtos.tsx
+│   │   │   └── ajustes.tsx     # Avisos, cópia em arquivo e servidor
+│   │   ├── components/         # Botões, calendário e painéis
+│   │   └── lib/
+│   │       ├── domain.ts       # Regras do fiado: datas, valores, rota e avisos
+│   │       ├── store.ts        # Dados em memória e gravação no aparelho
+│   │       ├── storage.ts      # SQLite do celular (storage.web.ts no navegador)
+│   │       ├── sync.ts         # Conversa com o servidor
+│   │       ├── reminders.ts    # Avisos do dia de cobrança
+│   │       └── backup.ts       # Cópia em arquivo
+│   ├── test/
+│   ├── app.json                # Nome, ícone e identificador do app
+│   └── eas.json                # Montagem do APK
+├── server/                     # Servidor (Fastify)
+│   ├── src/
+│   │   ├── app.ts              # Rotas e validação
+│   │   ├── db.ts               # Banco, senhas e sincronização
+│   │   ├── criar-usuario.ts    # Comando que cria usuários
+│   │   └── index.ts
+│   └── test/
+└── docs/screenshots/
+```
+
+---
+
+## Tecnologias
+
+**Aplicativo**
+
+- React Native 0.88 e Expo SDK 58
+- TypeScript
+- Expo Router: navegação
+- expo-sqlite: banco de dados no celular
+- expo-notifications: avisos locais
+- expo-secure-store: guarda o token de acesso
+- Reanimated e Gesture Handler: animações e gestos
+- Zustand: estado do app
+
+**Servidor**
+
+- Node.js 24 ou mais novo, que roda TypeScript direto
+- Fastify 5, com `@fastify/cors` e `@fastify/rate-limit`
+- SQLite, pelo módulo `node:sqlite` do próprio Node (ainda experimental)
+
+---
+
+## Como Executar
+
+**1. Clonar o repositório**
+
+```bash
+git clone https://github.com/lucsemanoel/sabao-do-inga.git
+cd sabao-do-inga
+```
+
+**2. Abrir o app**
+
+```bash
+cd app
+npm install
+npx expo start --go
+```
+
+Leia o QR code com o Expo Go, com o celular na mesma rede do computador. Para ver no navegador, use `npm run web`; ali não existem avisos, e os dados ficam no próprio navegador.
+
+**3. Ligar o servidor (opcional)**
+
+Em outro terminal, a partir da raiz do projeto:
+
+```bash
+cd server
+npm install
+npm run criar-usuario
+npm start
+```
+
+| Variável  | Padrão         | Para que serve                                              |
+| --------- | -------------- | ----------------------------------------------------------- |
+| `PORT`    | `3333`         | Porta do servidor                                           |
+| `HOST`    | `0.0.0.0`      | Endereço em que ele escuta                                  |
+| `DB_PATH` | `dados.sqlite` | Arquivo do banco; use um disco que não seja apagado         |
+| `ORIGINS` | vazio          | Endereços liberados para o navegador, separados por vírgula |
+
+No app, a conta é ligada em **Resumo > Avisos e cópia dos dados**.
+
+**4. Gerar o APK**
+
+Precisa de uma conta em [expo.dev](https://expo.dev) com acesso ao projeto. O APK é montado na nuvem, e no fim aparece o link para baixar.
+
+```bash
+npm install -g eas-cli
+cd app
+eas login --device
+eas build --platform android --profile celular
+```
+
+---
+
+## Cuidados com os dados dos clientes
+
+O app guarda nome, endereço, telefone, CPF, dívidas e o final do cartão do Bolsa Família de pessoas reais.
+
+**Como o projeto protege**
+
+- Não há cadastro aberto no servidor: usuários são criados só pelo comando `criar-usuario`.
+- As senhas são guardadas com scrypt e os tokens com SHA-256, nunca em texto puro. Trocar a senha derruba os aparelhos conectados.
+- Cada usuário só acessa os próprios registros.
+- O banco e os arquivos `.env` estão no `.gitignore`.
+
+**O que cabe a quem usa**
+
+- Publique o servidor somente com HTTPS. O APK não é preparado para endereços `http://`.
+- Faça cópia de segurança do arquivo do banco e limite quem tem acesso a ele.
+- Use bloqueio de tela no celular: o banco do aparelho não é criptografado pelo app.
+- A cópia em arquivo também não é criptografada. Guarde em lugar privado e não mande para outras pessoas.
+- Nunca use clientes reais em prints, testes ou exemplos.
+
+**Limite atual:** excluir um cliente o tira das telas, mas o registro continua no banco do celular, no servidor e nas cópias, marcado como excluído. Isso é necessário para a exclusão chegar aos outros aparelhos. Ainda não existe um comando para apagar esses dados de vez.
+
+---
+
+## Como rodar os testes
+
+A partir da raiz do projeto, depois do `npm install` em cada pasta:
+
+```bash
+# Aplicativo
+cd app
+npm test
+npm run typecheck
+
+# Servidor
+cd ../server
+npm test
+npm run typecheck
+```
+
+| Onde      | O que os testes cobrem                                                                                                       |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `app/`    | Datas, valores, máscaras de CPF e telefone, pagamento em partes, repasse, rota por rua, avisos, mensagens e cópia em arquivo |
+| `server/` | Login, separação entre usuários, conflitos, exclusões, paginação e validação dos dados recebidos                             |
+
+Os testes não abrem as telas. Teclado, gestos, avisos e uso sem internet precisam ser conferidos em um celular.
+
+---
+
+## Autor
+
+- [Lucas Emanoel da Silva Freitas](https://www.linkedin.com/in/lucas-emanoel-38a440238/)

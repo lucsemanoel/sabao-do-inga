@@ -1,14 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useNavigation, usePreventRemove } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { call, openMap, writeMessage } from '../lib/contact';
 import {
   addDays, cardLeft, cardPaid, cardTotal, DEFAULT_TERM_DAYS, detailOptions, digits, formatDate, formatMoney, isOpen, maskCpf,
   maskPhone, normalize, plural, productFor, upperLines, withQty, type Card, type Customer, type Line, type Product,
 } from '../lib/domain';
 import { getData, newId, useData, useToday, write, type Write } from '../lib/store';
-import { color, font } from '../lib/theme';
+import { color, font, MAX_WIDTH } from '../lib/theme';
 import { askConfirm, buzz, openPostpone, openReceive, showToast } from '../lib/ui-store';
 import { DateField } from './Calendar';
 import { Logo } from './Logo';
@@ -36,6 +36,22 @@ function DetailPicker({ value, options, onDone }: { value: string; options: stri
   );
 }
 
+/** Largura aproximada do texto em maiúsculas com letra de tamanho 1: o I é estreito; M, W, O e Q são largos. */
+const wide = (text: string) => [...text].reduce((n, c) => n + (/[IÍ1 -]/.test(c) ? 0.32 : /[MW]/.test(c) ? 0.9 : /[OÓÔÕQGN]/.test(c) ? 0.76 : 0.65), 0);
+const longest = (text: string, size: (word: string) => number) => Math.max(...text.split(/[\s-]+/).map(size));
+
+/** Letras do nome e do tipo para os dois caberem lado a lado, sem partir palavra. */
+function sideBySide(name: string, detail: string, room: number) {
+  const words = longest(name, (w) => w.length);
+  const nameSize = words <= 6 ? 16 : words <= 9 ? 14 : 12.5;
+  const nameMax = room * (/[\s-]/.test(name) ? 0.54 : 0.62);
+  // 5 é o espaço entre os dois; 13 são as bordas e folgas do quadradinho.
+  const left = room - Math.min(nameMax, wide(name) * nameSize) - 5 - 13;
+  const detailSize = Math.max(10, Math.min(15, left / longest(detail, wide)));
+  const size = (fontSize: number) => ({ fontSize, lineHeight: Math.round(fontSize * 1.3) });
+  return { nameMax, name: size(nameSize), detail: size(detailSize) };
+}
+
 /** Uma linha do cartão: escreve a quantidade no quadradinho e o valor aparece sozinho. */
 function LineRow({ line, price, options = [], onChange }: { line: Line; price: number; options?: string[]; onChange: (line: Line) => void }) {
   const box = useRef<ComponentRef<typeof TextInput>>(null);
@@ -44,6 +60,9 @@ function LineRow({ line, price, options = [], onChange }: { line: Line; price: n
   const [choosing, setChoosing] = useState(false);
   const each = unit || price;
   const name = line.name || 'outro produto';
+  const { width } = useWindowDimensions();
+  // 202 é o que a quantidade, o valor e as margens ocupam na linha.
+  const beside = line.qty && line.detail ? sideBySide(line.name, line.detail, Math.min(width, MAX_WIDTH) - 202) : null;
   return (
     <View style={v.line}>
       <Field
@@ -55,14 +74,15 @@ function LineRow({ line, price, options = [], onChange }: { line: Line; price: n
         <View style={v.product}>
           <Pressable
             onPress={() => (line.qty ? setChoosing(true) : box.current?.focus())}
-            accessibilityRole="button" accessibilityLabel={line.qty ? `Escolher o tipo de ${name}` : name} style={v.name}
+            accessibilityRole="button" accessibilityLabel={line.qty ? `Escolher o tipo de ${name}` : name}
+            style={[v.name, beside && { maxWidth: beside.nameMax }]}
           >
-            <T style={{ fontSize: 16, flexShrink: 1 }}>{line.name}</T>
+            <T maxFontSizeMultiplier={1.1} style={[{ flexShrink: 1 }, beside?.name]}>{line.name}</T>
             {!!line.qty && !line.detail && <View style={v.square}><Ionicons name="pencil" size={15} color={color.blue} /></View>}
           </Pressable>
-          {!!line.qty && !!line.detail && (
+          {beside && (
             <Tap onPress={() => setChoosing(true)} label={`Trocar o tipo de ${name}`} style={v.detail}>
-              <T v="strong" style={{ fontSize: 15 }}>{line.detail}</T>
+              <T v="strong" maxFontSizeMultiplier={1.1} style={beside.detail}>{line.detail}</T>
             </Tap>
           )}
           <Sheet open={choosing} onClose={() => setChoosing(false)} title={`Qual ${line.name}?`}>
@@ -83,9 +103,9 @@ function LineRow({ line, price, options = [], onChange }: { line: Line; price: n
           />
         </View>
       )}
-      <View style={{ width: 86 }}>
+      <View style={{ width: 82 }}>
         <MoneyField
-          label={`Valor de ${name}`} hideLabel placeholder="" cents={line.totalCents} inputStyle={{ paddingHorizontal: 8 }}
+          label={`Valor de ${name}`} hideLabel placeholder="" cents={line.totalCents} inputStyle={{ paddingHorizontal: 5 }}
           onChange={(totalCents) => {
             const qty = line.qty || (totalCents ? 1 : 0);
             if (totalCents) setUnit(totalCents / qty);
@@ -287,7 +307,7 @@ export function CardForm({
               />
               <DateField label="Vencimento" value={card.dueDate} onChange={(dueDate) => editCard({ dueDate })} />
               <View style={v.head}>
-                <T v="small" c={color.muted} style={[s.cardLabel, { width: 50, textAlign: 'center' }]}>Und</T>
+                <T v="small" c={color.muted} style={[s.cardLabel, { width: 44, textAlign: 'center' }]}>Und</T>
                 <T v="small" c={color.muted} style={[s.cardLabel, { flex: 1 }]}>Produto</T>
                 <T v="small" c={color.muted} style={s.cardLabel}>Valor</T>
               </View>
@@ -344,19 +364,19 @@ export function CardForm({
 }
 
 const v = StyleSheet.create({
-  head: { flexDirection: 'row', gap: 8, paddingTop: 14, paddingBottom: 6, borderBottomWidth: 2, borderBottomColor: color.line },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: color.line },
-  qty: { width: 50, paddingHorizontal: 4, textAlign: 'center', fontFamily: font.strong },
-  // O tipo fica ao lado do nome; só desce quando o nome do produto é comprido.
-  product: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },
+  head: { flexDirection: 'row', gap: 6, paddingTop: 14, paddingBottom: 6, borderBottomWidth: 2, borderBottomColor: color.line },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: color.line },
+  qty: { width: 44, paddingHorizontal: 4, textAlign: 'center', fontFamily: font.strong },
+  // O tipo fica sempre ao lado do nome: nos nomes compridos, a letra diminui.
+  product: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
   name: { minHeight: 50, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 },
   square: {
     width: 32, height: 32, borderRadius: 8, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.surface,
     alignItems: 'center', justifyContent: 'center',
   },
   detail: {
-    flexGrow: 1, flexShrink: 1, flexBasis: 70, minHeight: 36, borderRadius: 8, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.surface,
-    paddingHorizontal: 7, paddingVertical: 4, justifyContent: 'center',
+    flex: 1, minHeight: 36, borderRadius: 8, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.surface,
+    paddingHorizontal: 5, paddingVertical: 4, justifyContent: 'center',
   },
   total: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 14, paddingBottom: 4 },
 });

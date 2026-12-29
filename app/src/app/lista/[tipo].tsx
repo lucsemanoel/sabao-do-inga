@@ -1,15 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { View } from 'react-native';
 import { Body, Empty, Header, Panel, s, T, Tap } from '../../components/ui';
 import {
-  cardLeft, daysBetween, formatDate, formatMoney, groupMoved, groupRoute, MONTHS, plural, receivedByMonth, type DueEntry,
+  cardLeft, daysBetween, formatDate, formatMoney, groupMoved, groupRoute, MONTHS, plural, receivedByCity, type DueEntry,
 } from '../../lib/domain';
 import { useData, useToday } from '../../lib/store';
 import { color } from '../../lib/theme';
 
-type Item = { id: string; customerId: string; name: string; note: string; cents: number };
+type Item = { id: string; customerId: string; name: string; note: string; cents: number; month?: string };
 type Group = { id: string; title: string; cents: number; items: Item[] };
 
 const LISTS = {
@@ -19,7 +19,7 @@ const LISTS = {
   repasse: { title: 'Repasse', empty: 'Ninguém repassado', tint: color.orange },
 };
 
-/** De quem é cada total do Resumo: primeiro as cidades; tocar em uma abre os clientes. Os recebidos vêm por mês. */
+/** De quem é cada total do Resumo: primeiro as cidades; tocar em uma abre os clientes. */
 export default function Lista() {
   const { tipo } = useLocalSearchParams<{ tipo: string }>();
   const today = useToday();
@@ -35,10 +35,11 @@ export default function Lista() {
   };
   const groups: Group[] =
     tipo === 'recebido'
-      ? receivedByMonth(cards, customerById, cityById).map((m) => ({
-          id: m.month, title: `${MONTHS[Number(m.month.slice(5)) - 1]} de ${m.month.slice(0, 4)}`, cents: m.cents,
-          items: m.payments.map((p) => ({
-            id: p.id, customerId: p.customer.id, name: p.customer.name, cents: p.cents, note: `${p.city.name} · pagou ${formatDate(p.date)}`,
+      ? receivedByCity(cards, customerById, cityById).map((g) => ({
+          id: g.city.id, title: g.city.name, cents: g.cents,
+          items: g.payments.map((p) => ({
+            id: p.id, customerId: p.customer.id, name: p.customer.name, cents: p.cents,
+            note: `Pagou ${formatDate(p.date)}`, month: p.date.slice(0, 7),
           })),
         }))
       : (tipo === 'repasse' ? groupMoved(open) : groupRoute(tipo === 'atraso' ? open.filter((e) => e.card.dueDate < today) : open)).map((g) => ({
@@ -47,6 +48,19 @@ export default function Lista() {
             id: e.card.id, customerId: e.customer.id, name: e.customer.name, cents: cardLeft(e.card), note: note(e),
           })),
         }));
+
+  /** Com pagamentos de mais de um mês, cada mês da cidade começa com o nome e o total dele. */
+  const monthHead = ({ items }: Group, i: number) => {
+    const month = items[i]!.month;
+    if (!month || month === items[i - 1]?.month || items.every((x) => x.month === month)) return null;
+    const name = MONTHS[Number(month.slice(5)) - 1]!;
+    return (
+      <View style={[s.row, { paddingTop: 10 }]}>
+        <T v="small" c={color.muted} style={{ flex: 1 }}>{`${name[0]!.toUpperCase()}${name.slice(1)} de ${month.slice(0, 4)}`}</T>
+        <T v="small" c={color.muted}>{formatMoney(items.reduce((n, x) => n + (x.month === month ? x.cents : 0), 0))}</T>
+      </View>
+    );
+  };
 
   // Com uma cidade só, ela já vem aberta.
   const isOpen = (id: string) => (opened ?? (groups.length === 1 ? groups[0]!.id : '')) === id;
@@ -61,7 +75,7 @@ export default function Lista() {
           <Panel key={g.id} style={{ gap: 0, paddingVertical: 10 }}>
             <Tap label={g.title} selected={isOpen(g.id)} onPress={() => setOpened(isOpen(g.id) ? '' : g.id)} style={[s.row, { minHeight: 48 }]}>
               <View style={{ flex: 1 }}>
-                <T v="heading">{g.title[0]!.toUpperCase() + g.title.slice(1)}</T>
+                <T v="heading">{g.title}</T>
                 <T v="small" c={color.muted}>
                   {tipo === 'recebido' ? plural(g.items.length, 'pagamento', 'pagamentos') : plural(g.items.length, 'cartão', 'cartões')}
                 </T>
@@ -69,17 +83,20 @@ export default function Lista() {
               <T v="heading" c={list.tint}>{formatMoney(g.cents)}</T>
               <Ionicons name={isOpen(g.id) ? 'chevron-up' : 'chevron-down'} size={20} color={color.muted} />
             </Tap>
-            {isOpen(g.id) && g.items.map((i) => (
-              <Tap
-                key={i.id} label={`Abrir ${i.name}`} onPress={() => router.push(`/cliente/${i.customerId}`)}
-                style={[s.row, { minHeight: 58, paddingVertical: 6 }]}
-              >
-                <View style={{ flex: 1 }}>
-                  <T v="strong">{i.name}</T>
-                  <T v="small" c={color.muted}>{i.note}</T>
-                </View>
-                <T v="strong" c={list.tint}>{formatMoney(i.cents)}</T>
-              </Tap>
+            {isOpen(g.id) && g.items.map((i, index) => (
+              <Fragment key={i.id}>
+                {monthHead(g, index)}
+                <Tap
+                  label={`Abrir ${i.name}`} onPress={() => router.push(`/cliente/${i.customerId}`)}
+                  style={[s.row, { minHeight: 58, paddingVertical: 6 }]}
+                >
+                  <View style={{ flex: 1 }}>
+                    <T v="strong">{i.name}</T>
+                    <T v="small" c={color.muted}>{i.note}</T>
+                  </View>
+                  <T v="strong" c={list.tint}>{formatMoney(i.cents)}</T>
+                </Tap>
+              </Fragment>
             ))}
           </Panel>
         ))}

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Body, Btn, Header, Panel, s, T, Tap } from '../../components/ui';
-import { cardLeft, formatMoney, groupRoute, plural, receivedByMonth, type DueEntry } from '../../lib/domain';
+import { cardLeft, formatMoney, groupRoute, plural, receivedByCity, type DueEntry } from '../../lib/domain';
 import { useData, useToday } from '../../lib/store';
 import { color } from '../../lib/theme';
 
@@ -26,8 +26,8 @@ export default function Resumo() {
   const routes = groupRoute(open).sort((a, b) => b.cents - a.cents);
   const late = open.filter((e) => e.card.dueDate < today);
   const moved = open.filter((e) => e.card.moves.length);
-  const received = receivedByMonth(data.cards, data.customerById, data.cityById);
-  const payments = received.reduce((n, m) => n + m.payments.length, 0);
+  const received = receivedByCity(data.cards, data.customerById, data.cityById);
+  const payments = received.reduce((n, g) => n + g.payments.length, 0);
 
   return (
     <View style={{ flex: 1 }}>
@@ -36,7 +36,7 @@ export default function Resumo() {
         <View style={v.boxes}>
           <Box list="receber" title="Total a receber" cents={left(open)} note={cards(open.length)} tint={color.blue} />
           <Box
-            list="recebido" title="Recebido" cents={received.reduce((n, m) => n + m.cents, 0)}
+            list="recebido" title="Recebido" cents={received.reduce((n, g) => n + g.cents, 0)}
             note={plural(payments, 'pagamento', 'pagamentos')} tint={color.green}
           />
           <Box list="atraso" title="Em atraso" cents={left(late)} note={cards(late.length)} tint={color.red} />

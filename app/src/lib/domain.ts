@@ -203,26 +203,24 @@ export function openEntries(cards: Card[], customers: Map<string, Customer>, cit
 
 export type Received = { id: string; date: string; cents: number; customer: Customer; city: City };
 
-/** Todos os pagamentos, do mais novo para o mais antigo, separados por mês ('AAAA-MM'). */
-export function receivedByMonth(
-  cards: Card[], customers: Map<string, Customer>, cities: Map<string, City>,
-): { month: string; cents: number; payments: Received[] }[] {
-  const months = new Map<string, Received[]>();
+export type CityReceived = { city: City; cents: number; payments: Received[] };
+
+/** Todos os pagamentos, separados por cidade; em cada uma, do mais novo para o mais antigo. */
+export function receivedByCity(cards: Card[], customers: Map<string, Customer>, cities: Map<string, City>): CityReceived[] {
+  const groups = new Map<string, CityReceived>();
   for (const card of cards) {
     const customer = customers.get(card.customerId);
     const city = customer && cities.get(customer.cityId);
     if (!customer || !city) continue;
     for (const p of card.payments) {
-      const month = p.date.slice(0, 7);
-      months.set(month, [...(months.get(month) ?? []), { ...p, customer, city }]);
+      const g = groups.get(city.id) ?? { city, cents: 0, payments: [] };
+      g.payments.push({ ...p, customer, city });
+      g.cents += p.cents;
+      groups.set(city.id, g);
     }
   }
-  return [...months.entries()]
-    .sort(([a], [b]) => b.localeCompare(a))
-    .map(([month, list]) => ({
-      month, cents: sum(list.map((p) => p.cents)),
-      payments: list.sort((a, b) => b.date.localeCompare(a.date) || byName(a.customer, b.customer)),
-    }));
+  for (const g of groups.values()) g.payments.sort((a, b) => b.date.localeCompare(a.date) || byName(a.customer, b.customer));
+  return [...groups.values()].sort((a, b) => byName(a.city, b.city));
 }
 
 export type CityRoute = { city: City; entries: DueEntry[]; cents: number };

@@ -83,14 +83,18 @@ test('mudar um produto de lugar grava só as posições que mudaram', () => {
   assert.deepEqual(d.moveProduct(list, 2, 2), []);
 });
 
-test('recebido soma por mês, do mais novo para o mais antigo', () => {
+test('recebido separa por cidade, do pagamento mais novo para o mais antigo', () => {
   const pay = (id: string, date: string, cents: number) => ({ id, date, cents });
-  const months = d.receivedByMonth(
+  const groups = d.receivedByCity(
     [card({ payments: [pay('a', '2026-12-05', 1000), pay('b', '2027-01-02', 500)] }), card({ payments: [pay('c', '2026-12-20', 700)] }),
-      card({ customerId: 'sumiu', payments: [pay('z', '2026-12-20', 900)] })],
-    new Map([['u', customer()]]), new Map([['x', { id: 'x', name: 'Ingá' }]]),
+      card({ customerId: 'w', payments: [pay('d', '2026-12-20', 300)] }), card({ customerId: 'sumiu', payments: [pay('z', '2026-12-20', 900)] })],
+    new Map([['u', customer()], ['w', customer({ id: 'w', cityId: 'y' })]]),
+    new Map([['x', { id: 'x', name: 'Ingá' }], ['y', { id: 'y', name: 'Alagoa Grande' }]]),
   );
-  assert.deepEqual(months.map((m) => [m.month, m.cents, m.payments.map((p) => p.id)]), [['2027-01', 500, ['b']], ['2026-12', 1700, ['c', 'a']]]);
+  assert.deepEqual(
+    groups.map((g) => [g.city.name, g.cents, g.payments.map((p) => p.id)]),
+    [['Alagoa Grande', 300, ['d']], ['Ingá', 2200, ['b', 'c', 'a']]],
+  );
 });
 
 test('rota em ordem de rua e número; aviso soma o dia e conta os repassados', () => {

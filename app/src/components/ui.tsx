@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { digits, normalize } from '../lib/domain';
 import { color, font, MAX_WIDTH } from '../lib/theme';
 import { buzz } from '../lib/ui-store';
+import { Mascot } from './Logo';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -200,14 +201,15 @@ export const goBack = () => (router.canGoBack() ? router.back() : router.replace
 
 /** Faixa azul do topo, igual em todas as telas. */
 export function Header({
-  title, subtitle, back, right, children,
-}: { title: string; subtitle?: string; back?: boolean; right?: ReactNode; children?: ReactNode }) {
+  title, subtitle, back, mascot, right, children,
+}: { title: string; subtitle?: string; back?: boolean; mascot?: boolean; right?: ReactNode; children?: ReactNode }) {
   const { top } = useSafeAreaInsets();
   return (
     <View style={{ backgroundColor: color.blueDeep, paddingTop: top + 10, paddingBottom: 14 }}>
       <View style={[s.column, { gap: 12 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {back && <IconBtn icon="arrow-back" label="Voltar" onPress={goBack} tint="#fff" bg="#ffffff22" />}
+          {mascot && <Mascot />}
           <View style={{ flex: 1 }}>
             <T v="title" c="#fff" numberOfLines={1} accessibilityRole="header">{title}</T>
             {!!subtitle && <T v="small" c="#C5DDF1" numberOfLines={1}>{subtitle}</T>}

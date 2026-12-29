@@ -5,8 +5,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Calendar } from '../../components/Calendar';
 import { DueRow } from '../../components/DueRow';
+import { Logo } from '../../components/Logo';
 import { Body, Btn, Chip, Empty, Header, IconBtn, Panel, s, Sheet, T, Tap } from '../../components/ui';
-import { addDays, cardLeft, formatMoney, groupRoute, longDate, plural, weekday } from '../../lib/domain';
+import { addDays, byStreet, cardLeft, formatMoney, groupRoute, longDate, plural, weekday } from '../../lib/domain';
 import { askForReminders, remindersAllowed } from '../../lib/reminders';
 import { startDemo, useData, useStore, useToday } from '../../lib/store';
 import { useSync } from '../../lib/sync';
@@ -91,11 +92,10 @@ function ReminderAsk() {
 function Welcome() {
   return (
     <Panel>
-      <Empty icon="sparkles" title="Vamos começar">
-        <T c={color.muted} style={{ textAlign: 'center' }}>
-          Crie a primeira cidade e cadastre os clientes dela. As cobranças do dia aparecem aqui.
-        </T>
-      </Empty>
+      <Logo height={130} />
+      <T c={color.muted} style={{ textAlign: 'center' }}>
+        Crie a primeira cidade e cadastre os clientes dela. As cobranças do dia aparecem aqui.
+      </T>
       <Btn title="Criar cidade" icon="add" onPress={() => router.navigate('/cidades')} />
       <Btn title="Ver com dados de exemplo" tone="plain" onPress={startDemo} />
     </Panel>
@@ -134,6 +134,7 @@ export default function Cobrar() {
   return (
     <View style={{ flex: 1 }}>
       <Header
+        mascot
         title={isToday ? 'Cobrar hoje' : 'Próximos dias'}
         subtitle={`${longDate(day)}${demo ? ' · dados de exemplo' : ''}`}
         right={<IconBtn icon="calendar" label="Escolher no calendário" tint="#fff" bg="#ffffff22" onPress={() => setCalendar(true)} />}
@@ -170,7 +171,17 @@ export default function Cobrar() {
               <T v="heading">{route.city.name}</T>
               <T v="strong" c={color.muted}>{formatMoney(route.cents)}</T>
             </View>
-            {route.entries.map((entry) => <DueRow key={entry.card.id} entry={entry} />)}
+            {byStreet(route.entries).map(({ street, entries }) => (
+              <View key={entries[0]!.card.id} style={{ gap: 10 }}>
+                <View style={[s.row, { gap: 6 }]}>
+                  <Ionicons name="trail-sign-outline" size={17} color={color.blue} />
+                  <T v="strong" c={color.blue} style={{ flex: 1, fontSize: 15 }}>
+                    {`${street || 'Sem rua'} · ${plural(entries.length, 'casa', 'casas')}`}
+                  </T>
+                </View>
+                {entries.map((entry) => <DueRow key={entry.card.id} entry={entry} />)}
+              </View>
+            ))}
           </View>
         ))}
         {!!cities.length && !dayEntries.length && (

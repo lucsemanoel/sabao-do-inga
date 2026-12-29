@@ -3,13 +3,14 @@ import { View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  addDays, cardLeft, formatDate, formatMoney, longDate, plural, postpone, receive, type DueEntry,
+  addDays, cardLeft, chargeMessage, formatDate, formatMoney, longDate, plural, postpone, receive, type Card, type Customer, type DueEntry,
 } from '../lib/domain';
+import { openWhatsapp } from '../lib/contact';
 import { newId, useData, useToday, write } from '../lib/store';
 import { color } from '../lib/theme';
 import { buzz, showToast, useUi } from '../lib/ui-store';
 import { Calendar } from './Calendar';
-import { Btn, Chip, MoneyField, s, Sheet, T, Tap } from './ui';
+import { Btn, Chip, Field, MoneyField, s, Sheet, T, Tap } from './ui';
 
 const useEntry = (cardId: string | null) => useData().open.find((e) => e.card.id === cardId);
 
@@ -113,6 +114,24 @@ function Postpone({ entry, onClose }: { entry: DueEntry; onClose: () => void }) 
   );
 }
 
+function Message({ customer, city, card, onClose }: { customer: Customer; city: string; card?: Card; onClose: () => void }) {
+  const today = useToday();
+  const [text, setText] = useState(() => chargeMessage(customer, city, today, card));
+  return (
+    <>
+      <T c={color.muted}>{customer.phone}</T>
+      <Field
+        label="Mude o texto se quiser" value={text} onChangeText={setText} multiline textAlignVertical="top"
+        inputStyle={{ minHeight: 150, paddingVertical: 12, lineHeight: 24 }}
+      />
+      <Btn
+        title="Abrir no WhatsApp" icon="logo-whatsapp" tone="success" disabled={!text.trim()}
+        onPress={() => { onClose(); openWhatsapp(customer, text.trim()); }}
+      />
+    </>
+  );
+}
+
 function ToastHost() {
   const toast = useUi((u) => u.toast);
   const { bottom } = useSafeAreaInsets();
@@ -149,7 +168,10 @@ function ToastHost() {
 
 /** Fica no topo do app: qualquer tela abre estes painéis. */
 export function ActionSheets() {
-  const { receiveCard, postponeCard, confirm } = useUi();
+  const { receiveCard, postponeCard, message, confirm } = useUi();
+  const { customerById, cityById, cardById } = useData();
+  const recipient = customerById.get(message?.customerId ?? '');
+  const closeMessage = () => useUi.setState({ message: null });
   const receiving = useEntry(receiveCard);
   const postponing = useEntry(postponeCard);
   const close = () => useUi.setState({ receiveCard: null, postponeCard: null });
@@ -162,6 +184,14 @@ export function ActionSheets() {
       </Sheet>
       <Sheet open={!!postponing} onClose={close} title={`Repassar ${postponing?.customer.name ?? ''}`}>
         {postponing && <Postpone entry={postponing} onClose={close} />}
+      </Sheet>
+      <Sheet open={!!recipient} onClose={closeMessage} title={`Mensagem para ${recipient?.name ?? ''}`}>
+        {recipient && (
+          <Message
+            customer={recipient} city={cityById.get(recipient.cityId)?.name ?? ''}
+            card={cardById.get(message?.cardId ?? '')} onClose={closeMessage}
+          />
+        )}
       </Sheet>
       <Sheet open={!!confirm} onClose={closeConfirm} title={confirm?.title ?? ''}>
         <T c={color.muted}>{confirm?.message}</T>

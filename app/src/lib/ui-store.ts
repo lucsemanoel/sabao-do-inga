@@ -8,9 +8,10 @@ type Toast = { id: number; message: string; undo?: () => void };
 export const useUi = create<{
   receiveCard: string | null;
   postponeCard: string | null;
+  message: { cardId?: string; customerId: string } | null;
   confirm: Confirm | null;
   toast: Toast | null;
-}>(() => ({ receiveCard: null, postponeCard: null, confirm: null, toast: null }));
+}>(() => ({ receiveCard: null, postponeCard: null, message: null, confirm: null, toast: null }));
 
 export const openReceive = (cardId: string) => useUi.setState({ receiveCard: cardId });
 export const openPostpone = (cardId: string) => useUi.setState({ postponeCard: cardId });

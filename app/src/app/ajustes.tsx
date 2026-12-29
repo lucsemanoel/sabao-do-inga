@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, View } from 'react-native';
 import { Body, Btn, Chip, Field, Header, Panel, s, T } from '../components/ui';
+import { pickText, shareText } from '../lib/backup';
+import { decodeBackup, encodeBackup } from '../lib/backup-format';
+import { plural } from '../lib/domain';
 import { askForReminders, remindersAllowed } from '../lib/reminders';
-import { setReminderHour, useStore } from '../lib/store';
+import { restore, setReminderHour, useStore } from '../lib/store';
 import { signIn, signOut, syncNow, useSync } from '../lib/sync';
 import { color } from '../lib/theme';
-import { showToast } from '../lib/ui-store';
+import { askConfirm, showToast } from '../lib/ui-store';
 
 function Reminders() {
   const hour = useStore((x) => x.reminderHour);
@@ -29,6 +32,44 @@ function Reminders() {
             if (!ok) showToast('O celular bloqueou. Libere as notificações do app nas configurações dele.');
           }}
         />
+      )}
+    </Panel>
+  );
+}
+
+function FileCopy() {
+  const demo = useStore((x) => x.demo);
+  const save = async () => {
+    const { records, today } = useStore.getState();
+    try {
+      await shareText(`sabao-do-inga-${today}.json`, encodeBackup([...records.values()]));
+    } catch {
+      showToast('Não consegui salvar a cópia. Tente de novo.');
+    }
+  };
+  const bring = async () => {
+    const text = await pickText().catch(() => '');
+    if (text === null) return;
+    const copy = decodeBackup(text);
+    if (!copy) return showToast('Esse arquivo não é uma cópia do Sabão do Ingá.');
+    const people = copy.filter((r) => r.kind === 'customer' && !r.deleted).length;
+    askConfirm({
+      title: 'Voltar esta cópia?', action: 'Voltar a cópia',
+      message: `Ela tem ${plural(people, 'cliente', 'clientes')}. O que está na cópia volta a ficar como era, inclusive cartões que foram pagos depois. O que você cadastrou depois dela continua no app.`,
+      onConfirm: () => { restore(copy); showToast('Cópia de volta no app.'); },
+    });
+  };
+  return (
+    <Panel>
+      <T v="heading">Cópia em arquivo</T>
+      <T c={color.muted}>Guarde no Google Drive ou onde quiser. O arquivo tem os dados dos clientes, então não mande para outras pessoas.</T>
+      {demo ? (
+        <T c={color.orange}>Apague os dados de exemplo no Resumo para usar a cópia.</T>
+      ) : (
+        <>
+          <Btn title="Salvar uma cópia agora" icon="download-outline" onPress={() => void save()} />
+          <Btn title="Voltar uma cópia guardada" icon="folder-open-outline" tone="plain" onPress={() => void bring()} />
+        </>
       )}
     </Panel>
   );
@@ -94,6 +135,7 @@ export default function Ajustes() {
       <Header back title="Avisos e cópia" />
       <Body>
         <Reminders />
+        <FileCopy />
         <Account />
       </Body>
     </KeyboardAvoidingView>

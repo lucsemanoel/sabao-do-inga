@@ -81,6 +81,14 @@ const replaceAll = (list: Rec[], demo: boolean) => {
 export const startDemo = () => replaceAll([...seeds(), ...demoRecords(useStore.getState().today)], true);
 export const leaveDemo = () => replaceAll(seeds(), false);
 
+/** Traz de volta o que está na cópia. O que foi cadastrado depois dela continua no app. */
+export function restore(copy: Omit<Rec, 'dirty'>[]) {
+  const { records } = useStore.getState();
+  put(copy.map((r) => ({
+    ...r, dirty: true, updatedAt: Math.max(Date.now(), (records.get(keyOf(r))?.updatedAt ?? 0) + 1),
+  })));
+}
+
 // ---- Usado pela sincronização ----
 
 export const dirtyRecords = () => [...useStore.getState().records.values()].filter((r) => r.dirty);

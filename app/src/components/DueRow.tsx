@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { FadeIn, FadeOutRight, LinearTransition } from 'react-native-reanimated';
-import { whatsapp } from '../lib/contact';
+import { writeMessage } from '../lib/contact';
 import { cardLeft, cardPaid, cardTotal, daysBetween, formatDate, formatMoney, plural, type DueEntry } from '../lib/domain';
 import { useToday } from '../lib/store';
 import { color } from '../lib/theme';
@@ -45,7 +45,7 @@ export function DueRow({ entry, showCity }: { entry: DueEntry; showCity?: boolea
           (direction === 'right' ? openReceive : openPostpone)(card.id);
         }}
       >
-        <View style={r.card}>
+        <View style={[r.card, moved && r.moved]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Abrir ${customer.name}`}
@@ -70,7 +70,7 @@ export function DueRow({ entry, showCity }: { entry: DueEntry; showCity?: boolea
             <Btn compact tone="success" title="Recebi" icon="checkmark" style={{ flex: 1 }} onPress={() => openReceive(card.id)} />
             <Btn compact tone="warn" title="Repassar" style={{ flex: 1 }} onPress={() => openPostpone(card.id)} />
             <IconBtn icon="logo-whatsapp" label={`WhatsApp de ${customer.name}`} tint={color.green} bg={color.greenSoft}
-              onPress={() => whatsapp(customer, today, card)} />
+              onPress={() => writeMessage(customer, card)} />
           </View>
         </View>
       </Swipeable>
@@ -80,5 +80,6 @@ export function DueRow({ entry, showCity }: { entry: DueEntry; showCity?: boolea
 
 const r = StyleSheet.create({
   card: { backgroundColor: color.surface, borderRadius: 18, padding: 14, gap: 10 },
+  moved: { backgroundColor: '#FFF8F2', borderWidth: 1.5, borderColor: '#F3C6A8' },
   hint: { width: 120, borderRadius: 18, justifyContent: 'center', paddingHorizontal: 20 },
 });

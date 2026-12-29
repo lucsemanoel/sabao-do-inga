@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as d from '../src/lib/domain.ts';
+import { decodeBackup, encodeBackup } from '../src/lib/backup-format.ts';
 
 const line = (over: Partial<d.Line> = {}): d.Line =>
   ({ id: 'l', productId: 'p-sabao', name: 'Sabão', detail: '', qty: 1, totalCents: 2500, ...over });
@@ -82,4 +83,25 @@ test('cartão pago não entra na lista de cobrança', () => {
   const paid = d.receive(card(), 2500, '2027-01-17', 'a');
   const list = d.openEntries([paid, card()], new Map([['u', customer()]]), new Map([['x', { id: 'x', name: 'Ingá' }]]));
   assert.equal(list.length, 1);
+});
+
+test('rota separa por rua sem ligar para acento ou maiúscula', () => {
+  const city = { id: 'x', name: 'Ingá' };
+  const e = (street: string, number: string) => ({ card: card(), customer: customer({ street, number }), city });
+  const route = d.groupRoute([e('Rua B', '1'), e('Rua do Comércio', '9'), e('rua do comercio', '2')])[0]!;
+  assert.deepEqual(d.byStreet(route.entries).map((s) => s.entries.length), [1, 2]);
+});
+
+test('mensagem muda conforme o vencimento', () => {
+  const m = (today: string) => d.chargeMessage(customer({ name: 'Ana Lima' }), 'Ingá', today, card());
+  assert.match(m('2027-01-17'), /^Oi Ana,.*Hoje estou em Ingá para receber o valor de R\$ 25,00\. Passo aí na Rua A/);
+  assert.match(m('2027-01-20'), /venceu em 17\/01\/2027/);
+  assert.match(m('2027-01-10'), /vence em 17\/01\/2027/);
+});
+
+test('cópia em arquivo volta igual e arquivo estranho é recusado', () => {
+  const rec = { kind: 'city' as const, id: 'x', data: { id: 'x', name: 'Ingá' }, updatedAt: 5, deleted: false };
+  assert.deepEqual(decodeBackup(encodeBackup([{ ...rec, dirty: true }])), [rec]);
+  for (const bad of ['', 'oi', '{}', '[]', 'null', '{"format":"sabao-do-inga","version":1,"records":[{"kind":"x"}]}'])
+    assert.equal(decodeBackup(bad), null);
 });

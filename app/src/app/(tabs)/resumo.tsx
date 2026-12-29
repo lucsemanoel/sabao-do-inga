@@ -4,7 +4,6 @@ import { View } from 'react-native';
 import { Body, Btn, Header, Panel, s, T, Tap } from '../../components/ui';
 import { formatMoney, groupRoute, plural } from '../../lib/domain';
 import { leaveDemo, useData, useStore, useToday } from '../../lib/store';
-import { useSync } from '../../lib/sync';
 import { color } from '../../lib/theme';
 import { askConfirm } from '../../lib/ui-store';
 
@@ -18,7 +17,6 @@ const Row = ({ label, value, tint = color.ink }: { label: string; value: string;
 export default function Resumo() {
   const today = useToday();
   const demo = useStore((x) => x.demo);
-  const account = useSync((x) => x.account);
   const { open, cards } = useData();
   const routes = groupRoute(open).sort((a, b) => b.cents - a.cents);
   const total = (list: { cents: number }[]) => list.reduce((n, x) => n + x.cents, 0);
@@ -28,7 +26,7 @@ export default function Resumo() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Resumo" subtitle="Total a receber">
+      <Header mascot title="Resumo" subtitle="Total a receber">
         <T v="hero" c="#fff">{formatMoney(total(routes))}</T>
       </Header>
       <Body>
@@ -65,7 +63,7 @@ export default function Resumo() {
           </Panel>
         )}
         <Btn title="Produtos e preços" icon="pricetags-outline" tone="plain" onPress={() => router.push('/produtos')} />
-        <Btn title={account ? 'Avisos e cópia dos dados' : 'Avisos e cópia dos dados (desligada)'} icon="settings-outline" tone="plain" onPress={() => router.push('/ajustes')} />
+        <Btn title="Avisos e cópia dos dados" icon="settings-outline" tone="plain" onPress={() => router.push('/ajustes')} />
       </Body>
     </View>
   );

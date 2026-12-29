@@ -18,7 +18,7 @@ export default function Cidades() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header title="Cidades" subtitle={`${plural(cities.length, 'cidade', 'cidades')} · ${plural(customers.length, 'cliente', 'clientes')}`}>
+      <Header mascot title="Cidades" subtitle={`${plural(cities.length, 'cidade', 'cidades')} · ${plural(customers.length, 'cliente', 'clientes')}`}>
         <Search value={query} onChange={setQuery} placeholder="Procurar cidade ou cliente" />
       </Header>
       <Body gap={10}>

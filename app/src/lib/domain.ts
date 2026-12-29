@@ -203,6 +203,29 @@ export function groupRoute(entries: DueEntry[]): CityRoute[] {
   return [...groups.values()].sort((a, b) => byName(a.city, b.city));
 }
 
+/** Junta as cobranças seguidas da mesma rua. Espera a lista já ordenada por groupRoute. */
+export function byStreet(entries: DueEntry[]): { street: string; entries: DueEntry[] }[] {
+  const out: { street: string; entries: DueEntry[] }[] = [];
+  for (const e of entries) {
+    const last = out.at(-1);
+    if (last && normalize(last.street) === normalize(e.customer.street)) last.entries.push(e);
+    else out.push({ street: e.customer.street, entries: [e] });
+  }
+  return out;
+}
+
+/** Texto pronto do WhatsApp; o Henrique pode mudar antes de enviar. */
+export function chargeMessage(customer: Customer, city: string, today: string, card?: Card): string {
+  const hello = `Oi ${customer.name.split(' ')[0]}, aqui é o Henrique do Sabão do Ingá 😊`;
+  if (!card) return `${hello} Tudo bem? Está precisando de algum produto de limpeza?`;
+  const value = formatMoney(cardLeft(card));
+  if (card.dueDate === today)
+    return `${hello} Hoje estou em ${city} para receber o valor de ${value}. Passo aí${customer.street ? ` na ${customer.street}` : ''}, tudo bem?`;
+  if (card.dueDate < today)
+    return `${hello} O seu cartão de ${value} venceu em ${formatDate(card.dueDate)}. Qual o melhor dia para eu passar aí?`;
+  return `${hello} Passando para lembrar do seu cartão de ${value}, que vence em ${formatDate(card.dueDate)}.`;
+}
+
 export type Reminder = { date: string; title: string; body: string };
 
 /** Um aviso por dia que tem cobrança, a partir de `from`. */

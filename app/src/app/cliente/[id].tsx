@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Body, Btn, Header, IconBtn, Panel, s, T, Tag, Tap } from '../../components/ui';
-import { call, openMap, whatsapp } from '../../lib/contact';
+import { Logo } from '../../components/Logo';
+import { call, openMap, writeMessage } from '../../lib/contact';
 import {
   cardLeft, cardPaid, cardTotal, formatDate, formatMoney, isOpen, lineLabel, usualItems, type Card,
 } from '../../lib/domain';
@@ -16,6 +17,7 @@ function CardView({ card }: { card: Card }) {
   const paid = cardPaid(card);
   return (
     <Panel>
+      <Logo height={76} />
       <View style={[s.row, { justifyContent: 'space-between' }]}>
         <View>
           <T v="small" c={color.muted}>{`Compra ${formatDate(card.purchaseDate)}`}</T>
@@ -62,7 +64,6 @@ function CardView({ card }: { card: Card }) {
 
 export default function Cliente() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const today = useToday();
   const { customerById, cityById, cards } = useData();
   const [history, setHistory] = useState(false);
   const customer = customerById.get(id);
@@ -92,7 +93,7 @@ export default function Cliente() {
             <T v="title" c="#fff">{formatMoney(open.reduce((n, c) => n + cardLeft(c), 0))}</T>
           </View>
           <View style={s.row}>
-            <IconBtn icon="logo-whatsapp" label="WhatsApp" onPress={() => whatsapp(customer, today, open[0])} />
+            <IconBtn icon="logo-whatsapp" label="WhatsApp" onPress={() => writeMessage(customer, open[0])} />
             {!!customer.phone && <IconBtn icon="call" label="Ligar" onPress={() => call(customer)} />}
             <IconBtn icon="map" label="Abrir no mapa" onPress={() => openMap(customer, city)} />
           </View>

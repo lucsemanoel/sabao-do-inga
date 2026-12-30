@@ -38,6 +38,8 @@ export type Card = {
   moves: { from: string; to: string; date: string }[];
   /** Hora em que o cartão foi feito. Os mais antigos não têm. */
   createdAt?: number;
+  /** Venda à vista: já foi paga na hora e não tem cliente, então nunca entra no fiado. */
+  cash?: boolean;
 };
 
 export const DEFAULT_TERM_DAYS = 30;
@@ -313,6 +315,13 @@ export function periodRange(period: Period, iso: string): { from: string; to: st
   return { from: toISO(new Date(d.getFullYear(), d.getMonth(), 1, 12)), to: toISO(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12)) };
 }
 
+/** Dia em que a tela de vendas abre. Quem já escreve os cartões do mês que vem vê esse mês, e não o de hoje. */
+export function salesDay(sales: Card[], today: string): string {
+  // Uma data muito à frente deve ser erro de digitação: não muda onde a tela abre.
+  const limit = addDays(today, 31);
+  return sales.reduce((day, c) => (c.purchaseDate > day && c.purchaseDate <= limit ? c.purchaseDate : day), today);
+}
+
 export type Sold = { name: string; qty: number; cents: number; details: { detail: string; qty: number }[] };
 
 /** Quanto saiu de cada produto e de cada tipo, pela data da compra. Os produtos ficam na sequência do cartão. */
@@ -338,6 +347,20 @@ export function soldBetween(cards: Card[], products: Product[], from: string, to
   const items = [...sold.values()].sort((a, b) => place(a) - place(b) || byName(a, b));
   for (const i of items) i.details.sort((a, b) => b.qty - a.qty || a.detail.localeCompare(b.detail, 'pt-BR'));
   return { cards: inside.length, cents: sum(items.map((i) => i.cents)), items };
+}
+
+/** O que existe em uma cópia ou no app, para comparar os dois sem precisar apagar nada. */
+export function describeRecords(records: { kind: string; data: unknown; deleted: boolean }[]): string {
+  const of = <R>(kind: string) => records.filter((r) => r.kind === kind && !r.deleted).map((r) => r.data as R);
+  const customers = of<Customer>('customer');
+  const ids = new Set(customers.map((c) => c.id));
+  const all = of<Card>('card');
+  const cards = all.filter((c) => !c.cash && ids.has(c.customerId));
+  const cash = all.filter((c) => c.cash).length;
+  return [
+    plural(of('city').length, 'cidade', 'cidades'), plural(customers.length, 'cliente', 'clientes'), plural(cards.length, 'cartão', 'cartões'),
+    ...(cash ? [plural(cash, 'venda à vista', 'vendas à vista')] : []), `${formatMoney(sum(cards.map(cardLeft)))} a receber`,
+  ].join(', ');
 }
 
 /** Texto pronto do WhatsApp; o Henrique pode mudar antes de enviar. */

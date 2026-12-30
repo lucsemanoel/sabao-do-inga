@@ -23,6 +23,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Cidades', tabBarIcon: icon('business', 'business-outline') }} />
+      <Tabs.Screen name="avista" options={{ title: 'À vista', tabBarIcon: icon('cash', 'cash-outline') }} />
       <Tabs.Screen name="resumo" options={{ title: 'Resumo', tabBarIcon: icon('wallet', 'wallet-outline') }} />
       <Tabs.Screen name="produtos" options={{ title: 'Produtos', tabBarIcon: icon('pricetags', 'pricetags-outline') }} />
     </Tabs>

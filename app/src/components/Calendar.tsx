@@ -71,8 +71,8 @@ export function DateField({ label, value, onChange }: { label: string; value: st
   return (
     <>
       <Tap onPress={() => setOpen(true)} label={`${label}: ${formatDate(value)}`} style={s.cardRow}>
-        <T v="small" c={color.muted} style={s.cardLabel}>{label}</T>
-        <T v="strong" style={{ flex: 1, fontSize: 17, paddingLeft: 4 }}>{formatDate(value)}</T>
+        <T v="small" c={color.muted} style={[s.cardLabel, { flexShrink: 1 }]}>{label}</T>
+        <T v="strong" numberOfLines={1} style={{ flexGrow: 1, flexShrink: 0, fontSize: 17, paddingLeft: 4 }}>{formatDate(value)}</T>
         <Ionicons name="chevron-down" size={20} color={color.muted} />
       </Tap>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>

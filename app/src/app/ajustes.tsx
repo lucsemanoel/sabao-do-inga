@@ -3,13 +3,15 @@ import { KeyboardAvoidingView, View } from 'react-native';
 import { Body, Btn, Field, Header, Panel, T } from '../components/ui';
 import { pickText, shareText } from '../lib/backup';
 import { decodeBackup, encodeBackup } from '../lib/backup-format';
-import { plural } from '../lib/domain';
+import { describeRecords } from '../lib/domain';
 import { restore, useStore } from '../lib/store';
 import { signIn, signOut, syncNow, useSync } from '../lib/sync';
 import { color } from '../lib/theme';
 import { askConfirm, showToast } from '../lib/ui-store';
 
 function FileCopy() {
+  const records = useStore((x) => x.records);
+  const now = describeRecords([...records.values()]);
   const save = async () => {
     const { records, today } = useStore.getState();
     try {
@@ -23,10 +25,9 @@ function FileCopy() {
     if (text === null) return;
     const copy = decodeBackup(text);
     if (!copy) return showToast('Esse arquivo não é uma cópia do Sabão do Ingá.');
-    const people = copy.filter((r) => r.kind === 'customer' && !r.deleted).length;
     askConfirm({
-      title: 'Voltar esta cópia?', action: 'Voltar a cópia',
-      message: `Ela tem ${plural(people, 'cliente', 'clientes')}. O que está na cópia volta a ficar como era, inclusive cartões que foram pagos depois. O que você cadastrou depois dela continua no app.`,
+      title: 'Conferir a cópia', action: 'Usar esta cópia no app',
+      message: `Nesta cópia: ${describeRecords(copy)}.\n\nNo app agora: ${now}.\n\nSe era só para conferir, toque em Voltar: nada muda. Se usar esta cópia, o que está nela volta a ficar como era, inclusive cartões que foram pagos depois. O que você cadastrou depois dela continua no app.`,
       onConfirm: () => { restore(copy); showToast('Cópia de volta no app.'); },
     });
   };
@@ -34,8 +35,10 @@ function FileCopy() {
     <Panel>
       <T v="heading">Cópia em arquivo</T>
       <T c={color.muted}>Guarde no Google Drive ou onde quiser. O arquivo tem os dados dos clientes, então não mande para outras pessoas.</T>
+      <T v="strong">{`No app agora: ${now}.`}</T>
       <Btn title="Salvar uma cópia agora" icon="download-outline" onPress={() => void save()} />
-      <Btn title="Voltar uma cópia guardada" icon="folder-open-outline" tone="plain" onPress={() => void bring()} />
+      <Btn title="Conferir ou voltar uma cópia" icon="folder-open-outline" tone="plain" onPress={() => void bring()} />
+      <T v="small" c={color.muted}>Para conferir, escolha o arquivo: aparece o que tem nele antes de mudar qualquer coisa. Não precisa apagar nada do app.</T>
     </Panel>
   );
 }

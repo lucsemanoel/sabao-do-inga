@@ -33,18 +33,23 @@ export default function Cidade() {
         <Btn title="Cadastrar cliente" icon="person-add" onPress={() => router.push({ pathname: '/venda', params: { cityId: id } })} />
         {!!people.length && <Search value={query} onChange={setQuery} placeholder="Procurar cliente pelo nome" />}
         {shown.map((customer) => {
-          const mine = open.filter((e) => e.customer.id === customer.id);
-          const due = mine.map((e) => e.card.dueDate).sort()[0];
-          const late = !!due && due < today;
+          const mine = open.filter((e) => e.customer.id === customer.id).sort((a, b) => a.card.dueDate.localeCompare(b.card.dueDate));
           return (
             <Tap key={customer.id} label={customer.name} onPress={() => router.push(`/cliente/${customer.id}`)} style={c.item}>
               <View style={{ flex: 1 }}>
                 <T v="strong" style={{ fontSize: 17 }}>{customer.name}</T>
-                <T v="small" c={late ? color.red : color.muted}>
-                  {due ? `${late ? 'Venceu' : 'Vence'} ${formatDate(due)}` : 'Nada a receber'}
-                </T>
+                {/* As datas de cada cartão em aberto, para não precisar abrir o cliente. */}
+                {mine.map(({ card }, i) => (
+                  <View key={card.id} style={i > 0 && c.other}>
+                    <T v="small" c={color.muted}>{`Compra ${formatDate(card.purchaseDate)}`}</T>
+                    <T v="small" c={card.dueDate < today ? color.red : color.muted}>
+                      {`${card.dueDate < today ? 'Venceu' : 'Vencimento'} ${formatDate(card.dueDate)}`}
+                    </T>
+                  </View>
+                ))}
+                {!mine.length && <T v="small" c={color.muted}>Nada a receber</T>}
               </View>
-              {!!due && <T v="heading">{formatMoney(mine.reduce((n, e) => n + cardLeft(e.card), 0))}</T>}
+              {!!mine.length && <T v="heading">{formatMoney(mine.reduce((n, e) => n + cardLeft(e.card), 0))}</T>}
               <Ionicons name="chevron-forward" size={20} color={color.muted} />
             </Tap>
           );
@@ -70,4 +75,5 @@ export default function Cidade() {
 
 const c = StyleSheet.create({
   item: { ...s.row, backgroundColor: color.surface, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 13 },
+  other: { marginTop: 5, paddingTop: 5, borderTopWidth: 1, borderTopColor: color.line },
 });

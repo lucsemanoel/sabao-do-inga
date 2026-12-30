@@ -125,12 +125,14 @@ const mapById = <T extends { id: string }>(list: T[]) => new Map(list.map((i) =>
 function derive(records: Map<string, Rec>) {
   const cities = listOf(records, 'city').map(upperName).sort(byName);
   const customers = listOf(records, 'customer').map(upperCustomer).sort(byName);
-  const cards = listOf(records, 'card').map(upperLines).sort(newestFirst);
+  const sales = listOf(records, 'card').map(upperLines).sort(newestFirst);
+  // O fiado e o à vista ficam separados em todas as telas.
+  const cards = sales.filter((c) => !c.cash);
   const cityById = mapById(cities);
   const customerById = mapById(customers);
   return {
-    cities, customers, cards, cityById, customerById,
-    cardById: mapById(cards),
+    cities, customers, cards, cash: sales.filter((c) => c.cash), sales, cityById, customerById,
+    cardById: mapById(sales),
     products: listOf(records, 'product').map(upperName).sort((a, b) => a.order - b.order),
     open: openEntries(cards, customerById, cityById),
   };

@@ -26,7 +26,8 @@ The app replaces the paper card used for store credit (_fiado_): it keeps custom
 | WhatsApp message       | Text prepared according to the due date, editable before WhatsApp opens                                                                             |
 | Products and prices    | Add, edit, remove and drag to reorder; add, fix and delete the scents of each product; saved cards keep the old price                               |
 | Summary                | Total receivable, received, overdue and rescheduled; tapping opens the towns and, inside each one, the customers. Amount per town                   |
-| What I sold            | Quantity and amount of each product and type, by day, week or month                                                                                 |
+| Cash sales             | Separate tab for what was paid on the spot, with no customer; never mixed with store credit                                                         |
+| What I sold            | Quantity and amount of each product and type, by day, week or month; everything, credit only or cash only                                           |
 | File backup            | Saves all data to a file and restores it                                                                                                            |
 | Sync                   | Optional: sends changes to the server when there is internet and receives those from another device                                                 |
 
@@ -68,7 +69,7 @@ The token goes in the `Authorization: Bearer <token>` header.
 │   ├── assets/                 # Logo, mascot and icons
 │   ├── src/
 │   │   ├── app/                # Screens (Expo Router)
-│   │   │   ├── (tabs)/         # Towns (home), Summary and Products
+│   │   │   ├── (tabs)/         # Towns (home), Cash sales, Summary and Products
 │   │   │   ├── cidade/[id].tsx # Customers of a town
 │   │   │   ├── cliente/[id].tsx
 │   │   │   ├── venda.tsx       # New customer and card

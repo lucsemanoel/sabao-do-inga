@@ -162,6 +162,32 @@ test('vendidos: soma por produto e tipo, só no período', () => {
   ]);
 });
 
+test('vendas abrem no mês dos cartões já escritos para a frente', () => {
+  const on = (purchaseDate: string) => card({ purchaseDate });
+  assert.equal(d.salesDay([], '2026-12-30'), '2026-12-30');
+  assert.equal(d.salesDay([on('2026-12-29')], '2026-12-30'), '2026-12-30');
+  assert.equal(d.salesDay([on('2026-12-29'), on('2027-01-01')], '2026-12-30'), '2027-01-01');
+  // Ano digitado errado não leva a tela para longe.
+  assert.equal(d.salesDay([on('2072-01-01')], '2026-12-30'), '2026-12-30');
+});
+
+test('resumo da cópia: conta o que existe e separa o à vista do fiado', () => {
+  const rec = (kind: string, data: { id: string }, deleted = false) => ({ kind, data, deleted });
+  assert.equal(
+    d.describeRecords([
+      rec('city', { id: 'x' }), rec('customer', customer()), rec('customer', { id: 'v' }, true), rec('card', card()),
+      rec('card', card({ id: 'k', customerId: '', cash: true })), rec('product', { id: 'p' }),
+    ]),
+    '1 cidade, 1 cliente, 1 cartão, 1 venda à vista, R$ 25 a receber',
+  );
+  assert.equal(d.describeRecords([]), '0 cidades, 0 clientes, 0 cartões, R$ 0 a receber');
+});
+
+test('venda à vista não entra na cobrança', () => {
+  const list = d.openEntries([card({ customerId: '', cash: true })], new Map([['u', customer()]]), new Map([['x', { id: 'x', name: 'Ingá' }]]));
+  assert.equal(list.length, 0);
+});
+
 test('pagamento guarda a hora, e o tipo escrito uma vez volta como opção', () => {
   assert.equal(d.timeNow(new Date(2026, 11, 29, 7, 5)), '07:05');
   assert.equal(d.receive(card(), 1000, '2026-12-29', 'a', '17:20').payments[0]!.time, '17:20');

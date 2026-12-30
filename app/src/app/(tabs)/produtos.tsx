@@ -37,8 +37,8 @@ function DetailList({ list, extra, onChange }: { list: string[]; extra: string; 
 function ProductForm({ product, isNew, onClose }: { product: Product; isNew: boolean; onClose: () => void }) {
   const [name, setName] = useState(product.name);
   const [priceCents, setPrice] = useState(product.priceCents);
-  const { cards } = useData();
-  const [first] = useState(() => detailOptions(cards, product));
+  const { sales } = useData();
+  const [first] = useState(() => detailOptions(sales, product));
   const [list, setList] = useState(first);
   const [extra, setExtra] = useState('');
   const save = () => {

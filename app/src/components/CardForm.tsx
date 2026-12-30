@@ -38,17 +38,22 @@ function DetailPicker({ value, options, onDone }: { value: string; options: stri
 
 /** Largura aproximada do texto em maiúsculas com letra de tamanho 1: o I é estreito; M, W, O e Q são largos. */
 const wide = (text: string) => [...text].reduce((n, c) => n + (/[IÍ1 -]/.test(c) ? 0.32 : /[MW]/.test(c) ? 0.9 : /[OÓÔÕQGN]/.test(c) ? 0.76 : 0.65), 0);
+const size = (fontSize: number) => ({ fontSize, lineHeight: Math.round(fontSize * 1.3) });
 const longest = (text: string, size: (word: string) => number) => Math.max(...text.split(/[\s-]+/).map(size));
 
-/** Letras do nome e do tipo para os dois caberem lado a lado, sem partir palavra. */
-function sideBySide(name: string, detail: string, room: number) {
+/** Letras do nome e do tipo para os dois caberem lado a lado, sem partir palavra. `scale` é a letra maior escolhida no celular. */
+function sideBySide(name: string, detail: string, room: number, scale: number) {
   const words = longest(name, (w) => w.length);
-  const nameSize = words <= 6 ? 16 : words <= 9 ? 14 : 12.5;
+  const nameSize = (words <= 6 ? 16 : words <= 9 ? 14 : 12.5) * scale;
+  // Primeiro tenta deixar os dois em uma linha só, diminuindo um pouco as letras: "AMACIANTE FLOR DE YPÊ".
+  for (const n of [nameSize, 14, 12.5]) {
+    const one = Math.min(15 * scale, (room - wide(name) * n - 5 - 13 - 4) / wide(detail));
+    if (n <= nameSize && one >= 10.5) return { nameMax: room, name: size(n), detail: size(one) };
+  }
   const nameMax = room * (/[\s-]/.test(name) ? 0.54 : 0.62);
   // 5 é o espaço entre os dois; 13 são as bordas e folgas do quadradinho.
   const left = room - Math.min(nameMax, wide(name) * nameSize) - 5 - 13;
-  const detailSize = Math.max(10, Math.min(15, left / longest(detail, wide)));
-  const size = (fontSize: number) => ({ fontSize, lineHeight: Math.round(fontSize * 1.3) });
+  const detailSize = Math.max(10, Math.min(15 * scale, left / longest(detail, wide)));
   return { nameMax, name: size(nameSize), detail: size(detailSize) };
 }
 
@@ -60,9 +65,9 @@ function LineRow({ line, price, options = [], onChange }: { line: Line; price: n
   const [choosing, setChoosing] = useState(false);
   const each = unit || price;
   const name = line.name || 'outro produto';
-  const { width } = useWindowDimensions();
-  // 202 é o que a quantidade, o valor e as margens ocupam na linha.
-  const beside = line.qty && line.detail ? sideBySide(line.name, line.detail, Math.min(width, MAX_WIDTH) - 202) : null;
+  const { width, fontScale } = useWindowDimensions();
+  // 192 é o que a quantidade, o valor e as margens ocupam na linha.
+  const beside = line.qty && line.detail ? sideBySide(line.name, line.detail, Math.min(width, MAX_WIDTH) - 192, Math.min(fontScale, 1.1)) : null;
   return (
     <View style={v.line}>
       <Field
@@ -77,12 +82,12 @@ function LineRow({ line, price, options = [], onChange }: { line: Line; price: n
             accessibilityRole="button" accessibilityLabel={line.qty ? `Escolher o tipo de ${name}` : name}
             style={[v.name, beside && { maxWidth: beside.nameMax }]}
           >
-            <T maxFontSizeMultiplier={1.1} style={[{ flexShrink: 1 }, beside?.name]}>{line.name}</T>
+            <T maxFontSizeMultiplier={1.1} allowFontScaling={!beside} style={[{ flexShrink: 1 }, beside?.name]}>{line.name}</T>
             {!!line.qty && !line.detail && <View style={v.square}><Ionicons name="pencil" size={15} color={color.blue} /></View>}
           </Pressable>
           {beside && (
             <Tap onPress={() => setChoosing(true)} label={`Trocar o tipo de ${name}`} style={v.detail}>
-              <T v="strong" maxFontSizeMultiplier={1.1} style={beside.detail}>{line.detail}</T>
+              <T v="strong" allowFontScaling={false} style={beside.detail}>{line.detail}</T>
             </Tap>
           )}
           <Sheet open={choosing} onClose={() => setChoosing(false)} title={`Qual ${line.name}?`}>
@@ -103,7 +108,7 @@ function LineRow({ line, price, options = [], onChange }: { line: Line; price: n
           />
         </View>
       )}
-      <View style={{ width: 82 }}>
+      <View style={{ width: 72 }}>
         <MoneyField
           label={`Valor de ${name}`} hideLabel placeholder="" cents={line.totalCents} inputStyle={{ paddingHorizontal: 5 }}
           onChange={(totalCents) => {
@@ -178,17 +183,18 @@ export function CardHistory({ card, before = (go) => go() }: { card: Card; befor
 
 /**
  * O cartão, igual ao de papel, já pronto para preencher.
+ * Com `cash`, é uma venda à vista: sem cliente e sem vencimento.
  * Com `stay`, fica na mesma tela depois de salvar: é a ficha do cliente.
  */
 export function CardForm({
-  cityId = '', customerId = '', cardId = '', onlyCustomer = false, stay = false, top, children,
+  cityId = '', customerId = '', cardId = '', cash = false, onlyCustomer = false, stay = false, top, children,
 }: {
-  cityId?: string; customerId?: string; cardId?: string; onlyCustomer?: boolean; stay?: boolean; top?: ReactNode;
+  cityId?: string; customerId?: string; cardId?: string; cash?: boolean; onlyCustomer?: boolean; stay?: boolean; top?: ReactNode;
   children?: (afterSaving: AfterSaving) => ReactNode;
 }) {
   const today = useToday();
   const navigation = useNavigation();
-  const { products, cards, cityById, customerById, cardById } = useData();
+  const { products, sales, cityById, customerById, cardById } = useData();
   const savedCard = cardById.get(cardId);
   const savedCustomer = customerById.get(savedCard?.customerId ?? customerId);
 
@@ -198,6 +204,7 @@ export function CardForm({
   const [newCard] = useState<Card>(() => ({
     id: newId(), customerId: savedCustomer?.id ?? newCustomer.id, purchaseDate: today, dueDate: addDays(today, DEFAULT_TERM_DAYS),
     lines: [], payments: [], moves: [], createdAt: Date.now(),
+    ...(cash && { customerId: '', dueDate: today, cash }),
   }));
   // Só guarda o que foi mudado aqui. Assim, um pagamento feito com a tela aberta não se perde ao salvar.
   const [customerPatch, setCustomerPatch] = useState<Partial<Customer>>({});
@@ -228,7 +235,7 @@ export function CardForm({
       lines: card.lines.some((l) => l.id === line.id) ? card.lines.map((l) => (l.id === line.id ? line : l)) : [...card.lines, line],
     });
 
-  if (!savedCustomer && !cityById.has(customer.cityId)) return <Header title="Cadastro não encontrado" back />;
+  if (cash ? cardId && !savedCard && !done : !savedCustomer && !cityById.has(customer.cityId)) return <Header title="Cadastro não encontrado" back />;
 
   /** `then` segue depois de salvar; `leave` sai da tela. */
   const save = ({ then, leave }: { then?: () => void; leave?: () => void } = {}) => {
@@ -243,9 +250,9 @@ export function CardForm({
       else if (then) showToast(message);
     };
     const name = customer.name.trim().toUpperCase();
-    if (!name) return fail('Escreva o nome do cliente.');
+    if (!name && !cash) return fail('Escreva o nome do cliente.');
     const writes: Write[] = [];
-    if (!savedCustomer || Object.keys(customerPatch).length)
+    if (!cash && (!savedCustomer || Object.keys(customerPatch).length))
       writes.push({ kind: 'customer', data: { ...customer, name, street: customer.street.trim().toUpperCase() } });
     // Sem nenhum produto no cartão novo, salva só o cadastro do cliente.
     const noProducts = !card.lines.some((l) => l.qty || (!l.productId && l.name.trim()));
@@ -264,19 +271,19 @@ export function CardForm({
     }
     const saved = () => {
       buzz.success();
-      showToast(justCustomer ? 'Cliente salvo.' : `Cartão de ${name} salvo.`);
+      showToast(cash ? 'Venda à vista salva.' : justCustomer ? 'Cliente salvo.' : `Cartão de ${name} salvo.`);
     };
     const commit = () => {
       // Ao sair, grava só depois de desligar o aviso: gravar um cartão novo troca este formulário por outro.
       if (leave) return finish(() => { write(...writes); saved(); leave(); });
       write(...writes);
       saved();
-      if (!stay) return finish(() => (savedCustomer ? goBack() : router.replace(`/cliente/${customer.id}`)));
+      if (!stay) return finish(() => (savedCustomer || cash ? goBack() : router.replace(`/cliente/${customer.id}`)));
       setCustomerPatch({});
       setCardPatch({});
       then?.();
     };
-    const twin = !savedCustomer && getData().customers.find(
+    const twin = !cash && !savedCustomer && getData().customers.find(
       (c) => c.cityId === customer.cityId && normalize(c.name) === normalize(name),
     );
     if (twin)
@@ -304,8 +311,8 @@ export function CardForm({
   };
   const removeCard = () =>
     askConfirm({
-      title: 'Excluir este cartão?', danger: true, action: 'Excluir cartão',
-      message: `O cartão de ${formatMoney(cardTotal(card))} será apagado. Não dá para desfazer.`,
+      title: cash ? 'Excluir esta venda?' : 'Excluir este cartão?', danger: true, action: cash ? 'Excluir venda' : 'Excluir cartão',
+      message: cash ? `A venda à vista de ${formatMoney(cardTotal(card))} será apagada. Não dá para desfazer.` : `O cartão de ${formatMoney(cardTotal(card))} será apagado. Não dá para desfazer.`,
       onConfirm: () => {
         const erase = () => write({ kind: 'card', data: savedCard!, deleted: true });
         if (stay) return erase();
@@ -324,17 +331,18 @@ export function CardForm({
         {top}
         <View style={s.paper}>
           <Logo height={104} />
-          <CustomerFields value={customer} onChange={editCustomer} />
+          {!cash && <CustomerFields value={customer} onChange={editCustomer} />}
           {!onlyCustomer && (
             <>
               <DateField
-                label="Data da compra" value={card.purchaseDate}
+                label={cash ? 'Data da venda' : 'Data da compra'} value={card.purchaseDate}
                 onChange={(purchaseDate) => {
+                  if (cash) return editCard({ purchaseDate, dueDate: purchaseDate });
                   const automatic = card.dueDate === addDays(card.purchaseDate, DEFAULT_TERM_DAYS);
                   editCard({ purchaseDate, ...(automatic && { dueDate: addDays(purchaseDate, DEFAULT_TERM_DAYS) }) });
                 }}
               />
-              <DateField label="Data do vencimento" value={card.dueDate} onChange={(dueDate) => editCard({ dueDate })} />
+              {!cash && <DateField label="Data do vencimento" value={card.dueDate} onChange={(dueDate) => editCard({ dueDate })} />}
               <View style={v.head}>
                 <T v="small" c={color.muted} style={[s.cardLabel, { width: 44, textAlign: 'center' }]}>Und</T>
                 <T v="small" c={color.muted} style={[s.cardLabel, { flex: 1 }]}>Produto</T>
@@ -343,7 +351,7 @@ export function CardForm({
               {products.map((p) => (
                 <ProductItem
                   key={p.id} product={p} lines={card.lines.filter((l) => l.productId === p.id)}
-                  options={detailOptions(cards, p, customer.id)} onChange={setLine}
+                  options={detailOptions(sales, p, customer.id)} onChange={setLine}
                 />
               ))}
               {otherRows.map((l) => (
@@ -358,12 +366,12 @@ export function CardForm({
                 <T v="heading">Total</T>
                 <T v="heading">{formatMoney(cardTotal(card))}</T>
               </View>
-              {savedCard && <CardHistory card={savedCard} before={afterSaving} />}
+              {savedCard && !cash && <CardHistory card={savedCard} before={afterSaving} />}
             </>
           )}
         </View>
         {!!error && <T v="strong" c={color.red} accessibilityLiveRegion="polite">{error}</T>}
-        <Btn title={onlyCustomer ? 'Salvar cliente' : 'Salvar cartão'} onPress={() => save()} />
+        <Btn title={cash ? 'Salvar venda' : onlyCustomer ? 'Salvar cliente' : 'Salvar cartão'} onPress={() => save()} />
         {stay && savedCard && savedCustomer && (
           <View style={s.row}>
             <Btn compact title="Recebi" icon="checkmark" tone="success" style={{ flex: 1 }} onPress={() => afterSaving(() => openReceive(card.id))} />
@@ -383,8 +391,8 @@ export function CardForm({
         {children?.(afterSaving)}
         {onlyCustomer && <Btn title="Excluir cliente" icon="trash-outline" tone="plain" onPress={removeCustomer} />}
         {savedCard && !onlyCustomer && (
-          <Tap onPress={removeCard} label="Excluir cartão" style={{ padding: 10, alignSelf: 'center' }}>
-            <T v="strong" c={color.red}>Excluir este cartão</T>
+          <Tap onPress={removeCard} label={cash ? 'Excluir venda' : 'Excluir cartão'} style={{ padding: 10, alignSelf: 'center' }}>
+            <T v="strong" c={color.red}>{cash ? 'Excluir esta venda' : 'Excluir este cartão'}</T>
           </Tap>
         )}
       </Body>

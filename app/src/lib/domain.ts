@@ -1,7 +1,11 @@
 // Regras do fiado. Este arquivo não importa nada para poder ser testado direto no Node.
 
 export type City = { id: string; name: string };
-export type Product = { id: string; name: string; priceCents: number; order: number };
+export type Product = {
+  id: string; name: string; priceCents: number; order: number;
+  /** Tipos para escolher, depois que a lista foi mudada na aba Produtos. Sem isso, valem os iniciais e os já usados. */
+  details?: string[];
+};
 export type Customer = {
   id: string;
   cityId: string;
@@ -183,18 +187,39 @@ const FIRST_DETAILS: Record<string, string[]> = {
 const firstDetails = (product: Pick<Product, 'id' | 'name'>) =>
   FIRST_DETAILS[product.id.replace(/^p-/, '')] ?? FIRST_DETAILS[normalize(product.name).replace(/\s+/g, '-')] ?? [];
 
+type WithDetails = Pick<Product, 'id' | 'name' | 'details'>;
+
 /** Tipos para escolher: primeiro os deste cliente, depois os mais vendidos e os iniciais. */
-export function detailOptions(cards: Card[], product: Pick<Product, 'id' | 'name'>, customerId?: string): string[] {
-  const seen = new Map(firstDetails(product).map((text) => [normalize(text), { text, score: 0 }]));
+export function detailOptions(cards: Card[], product: WithDetails, customerId?: string): string[] {
+  const seen = new Map((product.details ?? firstDetails(product)).map((text) => [normalize(text), { text, score: 0 }]));
   for (const card of cards)
     for (const line of card.lines) {
       if (line.productId !== product.id || !line.detail) continue;
       const key = normalize(line.detail);
+      // Fora da lista: o que foi apagado em Produtos e as letras soltas, como o "M" dos cartões antigos.
+      if (!seen.has(key) && (product.details || key.length < 2)) continue;
       const item = seen.get(key) ?? { text: line.detail, score: 0 };
       item.score += card.customerId === customerId ? 1000 : 1;
       seen.set(key, item);
     }
   return [...seen.values()].sort((a, b) => b.score - a.score).map((i) => i.text);
+}
+
+/** Lista de tipos pronta para guardar: em maiúsculo, sem vazios e sem repetidos. */
+export const cleanDetails = (list: string[]) =>
+  list.map((x) => x.trim().toUpperCase()).filter((x, i, all) => x && all.findIndex((y) => normalize(y) === normalize(x)) === i);
+
+/** Um tipo novo escrito no cartão entra na lista do produto. Só os que mudaram: salvar um cartão antigo não traz de volta o que foi apagado. */
+export function learnDetails(products: Product[], lines: Line[], before: Line[] = []): Product[] {
+  return products.flatMap((p) => {
+    if (!p.details) return [];
+    const known = new Set(p.details.map(normalize));
+    const fresh = lines
+      .filter((l) => l.productId === p.id && normalize(l.detail).length > 1 && !known.has(normalize(l.detail)))
+      .filter((l) => normalize(before.find((b) => b.id === l.id)?.detail ?? '') !== normalize(l.detail))
+      .map((l) => l.detail);
+    return fresh.length ? [{ ...p, details: cleanDetails([...p.details, ...fresh]) }] : [];
+  });
 }
 
 /** Muda um produto de lugar. Devolve só os que ficaram com outra posição, para gravar. */

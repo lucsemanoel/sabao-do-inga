@@ -22,7 +22,7 @@ O app substitui o cartão de papel: guarda clientes e compras no celular, funcio
 | Cartão de compra           | Escreve a quantidade no quadradinho e o valor aparece sozinho; o valor também pode ser digitado; vencimento padrão de 30 dias                  |
 | Tipo do produto            | Anota qual sabão ou amaciante o cliente usa: toca no quadradinho ao lado do nome e escolhe ou escreve |
 | Mensagem no WhatsApp       | Texto pronto conforme o vencimento, que pode ser mudado antes de abrir o WhatsApp                               |
-| Produtos e preços          | Inclui, altera, remove e arrasta para mudar a ordem; cartões já salvos mantêm o preço antigo                                       |
+| Produtos e preços          | Inclui, altera, remove e arrasta para mudar a ordem; em cada produto, acrescenta, corrige e apaga as essências; cartões já salvos mantêm o preço antigo                                       |
 | Resumo                     | Total a receber, recebido, em atraso e repasse; tocar abre as cidades e, em cada uma, os clientes. Valor por cidade                                                    |
 | O que eu vendi             | Quantidade e valor de cada produto e de cada tipo, por dia, semana ou mês |
 | Cópia em arquivo           | Salva todos os dados em um arquivo e traz de volta                                                              |

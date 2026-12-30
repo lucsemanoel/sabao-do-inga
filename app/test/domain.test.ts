@@ -168,6 +168,21 @@ test('pagamento guarda a hora, e o tipo escrito uma vez volta como opção', () 
   assert.ok(d.detailOptions([card({ customerId: 'outro', lines: [line({ detail: 'LAVANDA' })] })], { id: 'p-sabao', name: 'SABÃO' }, 'u').includes('LAVANDA'));
 });
 
+test('essências mudadas em Produtos: apaga, corrige, acrescenta e tira a letra solta', () => {
+  const sabao: d.Product = { id: 'p-sabao', name: 'SABÃO', priceCents: 2500, order: 0 };
+  const old = card({ lines: [line({ detail: 'M' }), line({ id: 'l2', detail: 'ARIEL' })] });
+  assert.ok(!d.detailOptions([old], sabao, 'u').includes('M'));
+  assert.deepEqual(d.cleanDetails([' mix ', '', 'Maçã', 'MACA', 'MIX']), ['MIX', 'MAÇÃ']);
+  // Apagou ARIEL da lista: não volta por causa do cartão antigo, nem quando ele é salvo de novo.
+  const mine = { ...sabao, details: ['MIX', 'COCO'] };
+  assert.deepEqual(d.detailOptions([old], mine, 'u'), ['MIX', 'COCO']);
+  assert.deepEqual(d.learnDetails([mine], old.lines, old.lines), []);
+  // Escreveu uma nova no cartão: entra na lista.
+  assert.deepEqual(d.learnDetails([mine], [line({ detail: 'LAVANDA' })])[0]!.details, ['MIX', 'COCO', 'LAVANDA']);
+  assert.deepEqual(d.learnDetails([sabao], [line({ detail: 'LAVANDA' })]), []);
+  assert.deepEqual(d.detailOptions([old], { ...sabao, details: [] }, 'u'), []);
+});
+
 test('mensagem muda conforme o vencimento', () => {
   const m = (today: string) => d.chargeMessage(customer({ name: 'Ana Lima' }), 'Ingá', today, card());
   assert.match(m('2027-01-17'), /^Oi Ana,.*Hoje estou em Ingá para receber o valor de R\$ 25\. Passo aí na Rua A/);

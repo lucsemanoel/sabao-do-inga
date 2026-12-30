@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import { KeyboardAvoidingView, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { call, openMap, writeMessage } from '../lib/contact';
 import {
-  addDays, cardLeft, cardPaid, cardTotal, DEFAULT_TERM_DAYS, detailOptions, digits, formatDate, formatMoney, isOpen, maskCpf,
+  addDays, cardLeft, cardPaid, cardTotal, DEFAULT_TERM_DAYS, detailOptions, digits, formatDate, formatMoney, isOpen, learnDetails, maskCpf,
   maskPhone, normalize, plural, productFor, upperLines, withQty, type Card, type Customer, type Line, type Product,
 } from '../lib/domain';
 import { getData, newId, useData, useToday, write, type Write } from '../lib/store';
@@ -260,6 +260,7 @@ export function CardForm({
       if (lines.some((l) => !l.totalCents)) return fail('Tem produto sem valor.');
       if (card.dueDate < card.purchaseDate) return fail('O vencimento está antes da data da compra.');
       writes.push({ kind: 'card', data: upperLines({ ...card, lines }) });
+      writes.push(...learnDetails(products, lines, savedCard?.lines).map((data): Write => ({ kind: 'product', data })));
     }
     const saved = () => {
       buzz.success();

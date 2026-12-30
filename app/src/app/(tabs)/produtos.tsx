@@ -1,23 +1,61 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { PanResponder, Platform, StyleSheet, View } from 'react-native';
-import { Body, Btn, Field, Header, MoneyField, Panel, Sheet, T, Tap } from '../../components/ui';
-import { formatMoney, moveProduct, type Product } from '../../lib/domain';
+import { Body, Btn, Field, Header, IconBtn, MoneyField, Panel, s, Sheet, T, Tap } from '../../components/ui';
+import { cleanDetails, detailOptions, formatMoney, moveProduct, type Product } from '../../lib/domain';
 import { newId, useData, write } from '../../lib/store';
 import { color } from '../../lib/theme';
 import { buzz, showToast } from '../../lib/ui-store';
 
+/** As essências do produto: escrever por cima corrige, a lixeira apaga e o + acrescenta. Só vale ao salvar. */
+function DetailList({ list, extra, onChange }: { list: string[]; extra: string; onChange: (list: string[], extra: string) => void }) {
+  const add = () => { if (extra.trim()) onChange([...list, extra.trim()], ''); };
+  return (
+    <View style={{ gap: 8 }}>
+      <T v="heading">Essências</T>
+      {list.map((text, i) => (
+        <View key={i} style={s.row}>
+          <View style={{ flex: 1 }}>
+            <Field label={`Essência ${i + 1}`} hideLabel upper value={text} onChangeText={(x) => onChange(list.map((old, n) => (n === i ? x : old)), extra)} />
+          </View>
+          <IconBtn icon="trash-outline" label={`Apagar ${text}`} onPress={() => onChange(list.filter((_, n) => n !== i), extra)} />
+        </View>
+      ))}
+      <View style={s.row}>
+        <View style={{ flex: 1 }}>
+          <Field
+            label="Nova essência" hideLabel upper placeholder="Nova essência" value={extra} onChangeText={(x) => onChange(list, x)}
+            returnKeyType="done" submitBehavior="submit" onSubmitEditing={add}
+          />
+        </View>
+        <IconBtn icon="add" label="Acrescentar essência" onPress={add} />
+      </View>
+    </View>
+  );
+}
+
 function ProductForm({ product, isNew, onClose }: { product: Product; isNew: boolean; onClose: () => void }) {
   const [name, setName] = useState(product.name);
   const [priceCents, setPrice] = useState(product.priceCents);
+  const { cards } = useData();
+  const [first] = useState(() => detailOptions(cards, product));
+  const [list, setList] = useState(first);
+  const [extra, setExtra] = useState('');
+  const save = () => {
+    const details = cleanDetails([...list, extra]);
+    // Sem mudança nas essências, elas continuam vindo sozinhas dos cartões.
+    const changed = details.join('|') !== first.join('|');
+    write({ kind: 'product', data: { ...product, name: name.trim().toUpperCase(), priceCents, ...(changed && { details }) } });
+    onClose();
+  };
   return (
     <>
       <Field label="Nome" upper value={name} onChangeText={setName} autoFocus={isNew} />
       <MoneyField label="Preço de uma unidade" cents={priceCents} onChange={setPrice} />
-      <T v="small" c={color.muted}>Os cartões já salvos continuam com o preço antigo.</T>
+      <T v="small" c={color.muted}>Os cartões já salvos não mudam.</T>
+      <DetailList list={list} extra={extra} onChange={(l, x) => { setList(l); setExtra(x); }} />
       <Btn
-        title="Salvar produto" disabled={!name.trim()}
-        onPress={() => { write({ kind: 'product', data: { ...product, name: name.trim().toUpperCase(), priceCents } }); onClose(); }}
+        title="Salvar produto" disabled={!name.trim()} onPress={save}
       />
       {!isNew && (
         <Btn

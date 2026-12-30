@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, View } from 'react-native';
 import { Body, Btn, Field, Header, Panel, T } from '../components/ui';
-import { pickText, shareText } from '../lib/backup';
-import { decodeBackup, encodeBackup } from '../lib/backup-format';
-import { describeRecords } from '../lib/domain';
+import { canShare, pickText, saveVcf, shareText } from '../lib/backup';
+import { decodeBackup, encodeBackup, encodeVcf } from '../lib/backup-format';
+import { describeRecords, timeNow } from '../lib/domain';
 import { restore, useStore } from '../lib/store';
 import { signIn, signOut, syncNow, useSync } from '../lib/sync';
 import { color } from '../lib/theme';
@@ -12,14 +12,13 @@ import { askConfirm, showToast } from '../lib/ui-store';
 function FileCopy() {
   const records = useStore((x) => x.records);
   const now = describeRecords([...records.values()]);
-  const save = async () => {
-    const { records, today } = useStore.getState();
-    try {
-      await shareText(`sabao-do-inga-${today}.json`, encodeBackup([...records.values()]));
-    } catch {
-      showToast('Não consegui salvar a cópia. Tente de novo.');
-    }
-  };
+  /** Com a hora no nome, uma cópia não fica por cima da outra. */
+  const copyName = () => `sabao-do-inga-${useStore.getState().today}-${timeNow().replace(':', 'h')}`;
+  const all = () => [...useStore.getState().records.values()];
+  const failed = () => showToast('Não consegui salvar a cópia. Tente de novo.');
+  const save = () =>
+    saveVcf(`${copyName()}.vcf`, encodeVcf(all())).then((ok) => { if (ok) showToast('Cópia salva.'); }, failed);
+  const share = () => shareText(`${copyName()}.json`, encodeBackup(all())).catch(failed);
   const bring = async () => {
     const text = await pickText().catch(() => '');
     if (text === null) return;
@@ -34,11 +33,12 @@ function FileCopy() {
   return (
     <Panel>
       <T v="heading">Cópia em arquivo</T>
-      <T c={color.muted}>Guarde no Google Drive ou onde quiser. O arquivo tem os dados dos clientes, então não mande para outras pessoas.</T>
+      <T c={color.muted}>Salva um arquivo .vcf no celular, como a cópia dos contatos. Vai tudo: cidades, clientes, cartões e produtos. Não mande para outras pessoas.</T>
       <T v="strong">{`No app agora: ${now}.`}</T>
       <Btn title="Salvar uma cópia agora" icon="download-outline" onPress={() => void save()} />
+      {canShare && <Btn title="Mandar para o Drive" icon="share-outline" tone="plain" onPress={() => void share()} />}
       <Btn title="Conferir ou voltar uma cópia" icon="folder-open-outline" tone="plain" onPress={() => void bring()} />
-      <T v="small" c={color.muted}>Para conferir, escolha o arquivo: aparece o que tem nele antes de mudar qualquer coisa. Não precisa apagar nada do app.</T>
+      <T v="small" c={color.muted}>Para conferir, escolha o arquivo: aparece o que tem nele antes de mudar qualquer coisa. Não precisa apagar nada do app. Abra a cópia por aqui: pelos Contatos do celular entram só os nomes, sem os cartões.</T>
     </Panel>
   );
 }

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as d from '../src/lib/domain.ts';
 import { dropExamples, eraseDeleted, hasLeftovers } from '../src/lib/records.ts';
-import { decodeBackup, encodeBackup } from '../src/lib/backup-format.ts';
+import { decodeBackup, encodeBackup, encodeVcf } from '../src/lib/backup-format.ts';
 
 const line = (over: Partial<d.Line> = {}): d.Line =>
   ({ id: 'l', productId: 'p-sabao', name: 'Sabão', detail: '', qty: 1, totalCents: 2500, ...over });
@@ -224,6 +224,28 @@ test('cópia em arquivo volta igual e arquivo estranho é recusado', () => {
   assert.deepEqual(decodeBackup(encodeBackup([{ ...rec, dirty: true }])), [rec]);
   for (const bad of ['', 'oi', '{}', '[]', 'null', '{"format":"sabao-do-inga","version":1,"records":[{"kind":"x"}]}'])
     assert.equal(decodeBackup(bad), null);
+});
+
+test('cópia em .vcf: contatos que a agenda abre, e tudo volta igual no app', () => {
+  const rec = <K extends 'city' | 'customer' | 'card' | 'product'>(kind: K, data: { id: string }, deleted = false) =>
+    ({ kind, id: data.id, data, updatedAt: 5, deleted, dirty: true });
+  const records = [
+    rec('city', { id: 'x', name: 'INGÁ' } as d.City), rec('customer', customer({ name: 'ZÉ; "BIU", 😊', phone: '(83) 99999-0000', cpf: '123.456.789-01' })),
+    rec('customer', customer({ id: 'u2', name: 'ANA' })), rec('customer', { id: 'fora' }, true), rec('card', card()),
+    rec('card', card({ id: 'k', customerId: '', cash: true })), rec('product', d.SEED_PRODUCTS[0]!),
+  ];
+  const text = encodeVcf(records);
+  assert.deepEqual(decodeBackup(text), records.map(({ dirty: _, ...r }) => r));
+  assert.deepEqual(decodeBackup(text.replace(/\r\n/g, '\n')), decodeBackup(text));
+  assert.equal(text.match(/BEGIN:VCARD/g)!.length, 2);
+  assert.ok(text.includes('FN:ZÉ\\; "BIU"\\, 😊\r\nTEL;TYPE=CELL:83999990000\r\nADR;TYPE=HOME:;;RUA A\\, 1;INGÁ;;;'.replace('RUA A', 'Rua A')));
+  // O CPF não aparece como dado do contato.
+  assert.ok(!text.includes('123.456.789-01'));
+  assert.ok(text.split('\r\n').every((l) => l.length <= 75));
+  assert.deepEqual(decodeBackup(encodeVcf([])), []);
+  // Contatos comuns do celular ou arquivo cortado não são cópia do app.
+  assert.equal(decodeBackup('BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ana\r\nEND:VCARD\r\n'), null);
+  assert.equal(decodeBackup(text.slice(0, 900)), null);
 });
 
 test('excluir apaga os dados e deixa só o id', () => {

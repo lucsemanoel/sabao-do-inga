@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  addDays, cardLeft, changePayment, chargeMessage, formatDate, formatMoney, longDate, plural, postpone, receive, type Card, type Customer, type DueEntry,
+  addDays, cardLeft, changePayment, chargeMessage, formatDate, formatMoney, longDate, plural, postpone, receive, timeNow, type Card, type Customer, type DueEntry,
 } from '../lib/domain';
 import { openWhatsapp } from '../lib/contact';
 import { newId, useData, useToday, write } from '../lib/store';
@@ -57,7 +57,7 @@ function Receive({ entry, onClose }: { entry: DueEntry; onClose: () => void }) {
   const rest = left - amount;
 
   const confirm = () => {
-    let next = receive(card, amount, today, newId());
+    let next = receive(card, amount, today, newId(), timeNow());
     if (rest > 0) next = postpone(next, date, today);
     write({ kind: 'card', data: next });
     buzz.success();

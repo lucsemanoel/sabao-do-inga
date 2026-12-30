@@ -134,6 +134,31 @@ test('cartão pago não entra na lista de cobrança', () => {
   assert.equal(list.length, 1);
 });
 
+test('vendidos: soma por produto e tipo, só no período', () => {
+  assert.deepEqual(d.periodRange('semana', '2026-12-29'), { from: '2026-12-27', to: '2027-01-02' });
+  assert.deepEqual(d.periodRange('mes', '2027-02-10'), { from: '2027-02-01', to: '2027-02-28' });
+  const products = d.SEED_PRODUCTS.map(d.upperName);
+  const cards = [
+    card({ lines: [line({ name: 'SABÃO', detail: 'MIX', qty: 2, totalCents: 5000 }), line({ productId: null, name: 'SABÃO ARIEL', qty: 3, totalCents: 7500 })] }),
+    card({ purchaseDate: '2026-12-31', lines: [line({ detail: 'mix' }), line({ productId: 'p-rodo', name: 'RODO', qty: 1, totalCents: 1200 }), line({ productId: null, name: 'PANO', qty: 1, totalCents: 500 })] }),
+    card({ purchaseDate: '2027-01-01', lines: [line({ qty: 9 })] }),
+  ];
+  const sold = d.soldBetween(cards, products, '2026-12-01', '2026-12-31');
+  assert.equal(sold.cards, 2);
+  assert.equal(sold.cents, 16700);
+  assert.deepEqual(sold.items, [
+    { name: 'SABÃO', qty: 6, cents: 15000, details: [{ detail: 'ARIEL', qty: 3 }, { detail: 'MIX', qty: 3 }] },
+    { name: 'PANO', qty: 1, cents: 500, details: [{ detail: '', qty: 1 }] },
+    { name: 'RODO', qty: 1, cents: 1200, details: [{ detail: '', qty: 1 }] },
+  ]);
+});
+
+test('pagamento guarda a hora, e o tipo escrito uma vez volta como opção', () => {
+  assert.equal(d.timeNow(new Date(2026, 11, 29, 7, 5)), '07:05');
+  assert.equal(d.receive(card(), 1000, '2026-12-29', 'a', '17:20').payments[0]!.time, '17:20');
+  assert.ok(d.detailOptions([card({ customerId: 'outro', lines: [line({ detail: 'LAVANDA' })] })], 'p-sabao', 'u').includes('LAVANDA'));
+});
+
 test('mensagem muda conforme o vencimento', () => {
   const m = (today: string) => d.chargeMessage(customer({ name: 'Ana Lima' }), 'Ingá', today, card());
   assert.match(m('2027-01-17'), /^Oi Ana,.*Hoje estou em Ingá para receber o valor de R\$ 25\. Passo aí na Rua A/);

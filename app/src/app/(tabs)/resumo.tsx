@@ -72,6 +72,7 @@ export default function Resumo() {
           <Box list="atraso" title="Em atraso" cents={left(late)} note={cards(late.length)} tint={color.red} />
           <Box list="repasse" title="Repasse" cents={left(moved)} note={cards(moved.length)} tint={color.orange} />
         </View>
+        <Btn title="O que eu vendi" icon="bar-chart-outline" tone="plain" onPress={() => router.push('/vendidos')} />
         {!!open.length && <ReminderAsk />}
         {!!routes.length && (
           <Panel style={{ gap: 4 }}>

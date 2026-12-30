@@ -24,6 +24,7 @@ O app substitui o cartão de papel: guarda clientes e compras no celular, funcio
 | Mensagem no WhatsApp       | Texto pronto conforme o vencimento, que pode ser mudado antes de abrir o WhatsApp                               |
 | Produtos e preços          | Inclui, altera, remove e arrasta para mudar a ordem; cartões já salvos mantêm o preço antigo                                       |
 | Resumo                     | Total a receber, recebido, em atraso e repasse; tocar abre as cidades e, em cada uma, os clientes. Valor por cidade                                                    |
+| O que eu vendi             | Quantidade e valor de cada produto e de cada tipo, por dia, semana ou mês |
 | Cópia em arquivo           | Salva todos os dados em um arquivo e traz de volta                                                              |
 | Sincronização              | Opcional: envia as mudanças ao servidor quando há internet e recebe as de outro aparelho                        |
 
@@ -66,6 +67,7 @@ O token vai no cabeçalho `Authorization: Bearer <token>`.
 │   │   │   ├── cliente/[id].tsx
 │   │   │   ├── venda.tsx       # Cadastro de cliente e cartão
 │   │   │   ├── lista/[tipo].tsx
+│   │   │   ├── vendidos.tsx    # Quanto saiu de cada produto
 │   │   │   ├── avisos.tsx      # Hora e toque do aviso
 │   │   │   └── ajustes.tsx     # Cópia em arquivo e servidor
 │   │   ├── components/         # Botões, calendário e painéis

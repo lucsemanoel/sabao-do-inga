@@ -28,7 +28,8 @@ export type Card = {
   purchaseDate: string;
   dueDate: string;
   lines: Line[];
-  payments: { id: string; cents: number; date: string }[];
+  /** `time` é a hora em que foi recebido ('17:20'). Os mais antigos não têm. */
+  payments: { id: string; cents: number; date: string; time?: string }[];
   /** Cada vez que o cliente pediu para voltar outro dia. */
   moves: { from: string; to: string; date: string }[];
   /** Hora em que o cartão foi feito. Os mais antigos não têm. */
@@ -77,6 +78,7 @@ export const MONTHS = [
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
 ];
 export const weekday = (iso: string) => WEEKDAYS[toDate(iso).getDay()]!;
+export const timeNow = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 export const longDate = (iso: string) => {
   const d = toDate(iso);
   return `${weekday(iso)}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`;
@@ -151,10 +153,10 @@ export function withQty(line: Line, qty: number, priceCents: number): Line {
   return { ...line, qty, totalCents: Math.round((unit * qty) / 100) * 100 };
 }
 
-export function receive(card: Card, cents: number, date: string, paymentId: string): Card {
+export function receive(card: Card, cents: number, date: string, paymentId: string, time?: string): Card {
   const amount = Math.min(cents, cardLeft(card));
   if (amount <= 0) return card;
-  return { ...card, payments: [...card.payments, { id: paymentId, cents: amount, date }] };
+  return { ...card, payments: [...card.payments, { id: paymentId, cents: amount, date, ...(time && { time }) }] };
 }
 
 /** Corrige o valor de um pagamento, sem passar do total do cartão. Com zero, o pagamento sai. */
@@ -217,7 +219,7 @@ export function openEntries(cards: Card[], customers: Map<string, Customer>, cit
   return out;
 }
 
-export type Received = { id: string; date: string; cents: number; customer: Customer; city: City };
+export type Received = { id: string; date: string; time?: string; cents: number; customer: Customer; city: City };
 
 export type CityReceived = { city: City; cents: number; payments: Received[] };
 
@@ -235,7 +237,7 @@ export function receivedByCity(cards: Card[], customers: Map<string, Customer>, 
       groups.set(city.id, g);
     }
   }
-  for (const g of groups.values()) g.payments.sort((a, b) => b.date.localeCompare(a.date) || byName(a.customer, b.customer));
+  for (const g of groups.values()) g.payments.sort((a, b) => b.date.localeCompare(a.date) || (b.time ?? '').localeCompare(a.time ?? '') || byName(a.customer, b.customer));
   return [...groups.values()].sort((a, b) => byName(a.city, b.city));
 }
 
@@ -265,6 +267,42 @@ export function groupMoved(entries: DueEntry[]): CityRoute[] {
   const groups = groupRoute(entries.filter((e) => e.card.moves.length)).sort((a, b) => byName(a.city, b.city));
   for (const g of groups) g.entries.sort((a, b) => a.card.dueDate.localeCompare(b.card.dueDate) || byName(a.customer, b.customer));
   return groups;
+}
+
+// ---- O que foi vendido ----
+
+export type Period = 'dia' | 'semana' | 'mes';
+/** Primeiro e último dia do período em que a data cai. A semana vai de domingo a sábado. */
+export function periodRange(period: Period, iso: string): { from: string; to: string } {
+  const d = toDate(iso);
+  if (period === 'dia') return { from: iso, to: iso };
+  if (period === 'semana') return { from: addDays(iso, -d.getDay()), to: addDays(iso, 6 - d.getDay()) };
+  return { from: toISO(new Date(d.getFullYear(), d.getMonth(), 1, 12)), to: toISO(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12)) };
+}
+
+export type Sold = { name: string; qty: number; cents: number; details: { detail: string; qty: number }[] };
+
+/** Quanto saiu de cada produto e de cada tipo, pela data da compra: o mais vendido em cima. */
+export function soldBetween(cards: Card[], products: Product[], from: string, to: string) {
+  const inside = cards.filter((c) => c.purchaseDate >= from && c.purchaseDate <= to);
+  const sold = new Map<string, Sold>();
+  for (const line of inside.flatMap((c) => c.lines)) {
+    // "SABÃO ARIEL" escrito na última linha do cartão conta como SABÃO, tipo ARIEL.
+    const product = line.productId ? products.find((p) => p.id === line.productId) : productFor(products, line.name);
+    const name = product?.name ?? line.name.trim();
+    const written = !line.productId && product ? line.name.trim().split(/\s+/).slice(product.name.trim().split(/\s+/).length).join(' ') : '';
+    const detail = [written, line.detail.trim()].filter(Boolean).join(' ');
+    const item = sold.get(normalize(name)) ?? { name, qty: 0, cents: 0, details: [] };
+    item.qty += line.qty;
+    item.cents += line.totalCents;
+    const same = item.details.find((x) => normalize(x.detail) === normalize(detail));
+    if (same) same.qty += line.qty;
+    else item.details.push({ detail, qty: line.qty });
+    sold.set(normalize(name), item);
+  }
+  const items = [...sold.values()].sort((a, b) => b.qty - a.qty || byName(a, b));
+  for (const i of items) i.details.sort((a, b) => b.qty - a.qty || a.detail.localeCompare(b.detail, 'pt-BR'));
+  return { cards: inside.length, cents: sum(items.map((i) => i.cents)), items };
 }
 
 /** Texto pronto do WhatsApp; o Henrique pode mudar antes de enviar. */

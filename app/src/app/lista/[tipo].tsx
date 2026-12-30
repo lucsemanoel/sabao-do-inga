@@ -19,7 +19,17 @@ const LISTS = {
   repasse: { title: 'Repasse', empty: 'Ninguém repassado', tint: color.orange },
 };
 
-/** De quem é cada total do Resumo: primeiro as cidades; tocar em uma abre os clientes, cada um no seu quadro. */
+const Person = ({ item, tint }: { item: Item; tint: string }) => (
+  <>
+    <View style={{ flex: 1 }}>
+      <T v="strong">{item.name}</T>
+      <T v="small" c={color.muted}>{item.note}</T>
+    </View>
+    <T v="strong" c={tint}>{formatMoney(item.cents)}</T>
+  </>
+);
+
+/** De quem é cada total do Resumo: primeiro as cidades; tocar em uma abre os clientes, cada um no seu quadro. O que já foi recebido é só para olhar. */
 export default function Lista() {
   const { tipo } = useLocalSearchParams<{ tipo: string }>();
   const today = useToday();
@@ -39,7 +49,7 @@ export default function Lista() {
           id: g.city.id, title: g.city.name, cents: g.cents,
           items: g.payments.map((p) => ({
             id: p.id, customerId: p.customer.id, name: p.customer.name, cents: p.cents,
-            note: `Pagou ${formatDate(p.date)}`, month: p.date.slice(0, 7),
+            note: `Pagou ${formatDate(p.date)}${p.time ? ` às ${p.time}` : ''}`, month: p.date.slice(0, 7),
           })),
         }))
       : (tipo === 'repasse' ? groupMoved(open) : groupRoute(tipo === 'atraso' ? open.filter((e) => e.card.dueDate < today) : open)).map((g) => ({
@@ -89,13 +99,13 @@ export default function Lista() {
               <Fragment key={i.id}>
                 {monthHead(g, index)}
                 <Panel style={{ marginLeft: 14, paddingVertical: 8 }}>
-                  <Tap label={`Abrir ${i.name}`} onPress={() => router.push(`/cliente/${i.customerId}`)} style={[s.row, { minHeight: 48 }]}>
-                    <View style={{ flex: 1 }}>
-                      <T v="strong">{i.name}</T>
-                      <T v="small" c={color.muted}>{i.note}</T>
-                    </View>
-                    <T v="strong" c={list.tint}>{formatMoney(i.cents)}</T>
-                  </Tap>
+                  {tipo === 'recebido'
+                    ? <View style={[s.row, { minHeight: 48 }]}><Person item={i} tint={list.tint} /></View>
+                    : (
+                      <Tap label={`Abrir ${i.name}`} onPress={() => router.push(`/cliente/${i.customerId}`)} style={[s.row, { minHeight: 48 }]}>
+                        <Person item={i} tint={list.tint} />
+                      </Tap>
+                    )}
                 </Panel>
               </Fragment>
             ))}

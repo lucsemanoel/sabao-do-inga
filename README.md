@@ -1,95 +1,97 @@
 <p align="center">
-  <img src="app/assets/logo.png" alt="Sabão do Ingá, outro melhor não há" width="420">
+  <img src="app/assets/logo.png" alt="Sabão do Ingá logo" width="420">
 </p>
 
 # Sabão do Ingá
 
-Aplicativo de cobrança do fiado para quem vende produtos de limpeza de porta em porta, em várias cidades. Feito em React Native (Expo), com um servidor opcional em Node.js.
+Credit sales and collection app for a door-to-door seller of cleaning products who serves several towns. Built with React Native (Expo), with an optional Node.js server.
 
-O app substitui o cartão de papel: guarda clientes e compras no celular, funciona sem internet, mostra quem está devendo em cada cidade, e avisa de manhã quando há alguém para cobrar. O servidor guarda uma cópia dos dados e os leva para outro aparelho.
+The app replaces the paper card used for store credit (_fiado_): it keeps customers and purchases on the phone, works offline, shows who owes money in each town, and sends a morning reminder when there is someone to collect from. The server keeps a copy of the data and carries it to another device.
+
+> The app interface is in Brazilian Portuguese.
 
 ---
 
-## Funcionalidades
+## Features
 
-| Funcionalidade             | Descrição                                                                                                       |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Receber                    | Pagamento total ou em partes; o que falta pode ganhar uma nova data; pagamento salvo errado pode ser corrigido ou apagado |
-| Repassar                   | Muda o dia da cobrança, guarda o histórico e sugere o próximo dia em que já há cobrança naquela cidade; dá para desfazer |
-| Avisos no celular          | Notificação local nos dias de cobrança, na hora e com o toque escolhidos, sem precisar de internet                             |
-| Cidades e clientes         | Tela inicial com busca e lista de A a Z; cadastro com endereço, telefone, CPF e final do cartão do Bolsa Família              |
-| Ficha do cliente           | É o próprio cartão, como o de papel; o mais novo fica em cima e, com tudo pago, aparece um em branco |
-| Cartão de compra           | Escreve a quantidade no quadradinho e o valor aparece sozinho; o valor também pode ser digitado; vencimento padrão de 30 dias                  |
-| Tipo do produto            | Anota qual sabão ou amaciante o cliente usa: toca no quadradinho ao lado do nome e escolhe ou escreve |
-| Mensagem no WhatsApp       | Texto pronto conforme o vencimento, que pode ser mudado antes de abrir o WhatsApp                               |
-| Produtos e preços          | Inclui, altera, remove e arrasta para mudar a ordem; em cada produto, acrescenta, corrige e apaga as essências; cartões já salvos mantêm o preço antigo                                       |
-| Resumo                     | Total a receber, recebido, em atraso e repasse; tocar abre as cidades e, em cada uma, os clientes. Valor por cidade                                                    |
-| O que eu vendi             | Quantidade e valor de cada produto e de cada tipo, por dia, semana ou mês |
-| Cópia em arquivo           | Salva todos os dados em um arquivo e traz de volta                                                              |
-| Sincronização              | Opcional: envia as mudanças ao servidor quando há internet e recebe as de outro aparelho                        |
+| Feature                | Description                                                                                                                                         |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Payments               | Full or partial payment; the remaining balance can get a new due date; a payment saved by mistake can be corrected or deleted                       |
+| Rescheduling           | Moves the collection date, keeps the history and suggests the next day that already has a collection in that town; can be undone                    |
+| Phone reminders        | Local notification on collection days, at the chosen time and with the chosen sound, no internet needed                                             |
+| Towns and customers    | Home screen with search and an A to Z list; customer record with address, phone, CPF (Brazilian tax ID) and the last digit of the Bolsa Família card |
+| Customer page          | It is the card itself, laid out like the paper one; the newest comes first and, once everything is paid, a blank one appears                        |
+| Purchase card          | Type the quantity in the box and the price fills in by itself; the price can also be typed; due in 30 days by default                               |
+| Product type           | Records which soap or softener scent the customer uses: tap the box next to the name, then pick or type                                             |
+| WhatsApp message       | Text prepared according to the due date, editable before WhatsApp opens                                                                             |
+| Products and prices    | Add, edit, remove and drag to reorder; add, fix and delete the scents of each product; saved cards keep the old price                               |
+| Summary                | Total receivable, received, overdue and rescheduled; tapping opens the towns and, inside each one, the customers. Amount per town                   |
+| What I sold            | Quantity and amount of each product and type, by day, week or month                                                                                 |
+| File backup            | Saves all data to a file and restores it                                                                                                            |
+| Sync                   | Optional: sends changes to the server when there is internet and receives those from another device                                                 |
 
 ---
 
 ## Screenshots
 
-Os clientes que aparecem nas telas são inventados.
+The customers shown on the screens are fictitious.
 
-| Cidades | Cliente | Produtos do cartão |
-| ------- | ------- | ------------------ |
-| ![Cidades](docs/screenshots/cidades.jpg) | ![Cliente](docs/screenshots/cliente.jpg) | ![Produtos do cartão](docs/screenshots/produtos-do-cartao.jpg) |
+| Towns | Customer | Card products |
+| ----- | -------- | ------------- |
+| ![Towns](docs/screenshots/cidades.jpg) | ![Customer](docs/screenshots/cliente.jpg) | ![Card products](docs/screenshots/produtos-do-cartao.jpg) |
 
-| Repassar | Resumo | O que eu vendi |
-| -------- | ------ | -------------- |
-| ![Repassar](docs/screenshots/repassar.jpg) | ![Resumo](docs/screenshots/resumo.jpg) | ![O que eu vendi](docs/screenshots/vendidos.jpg) |
-
----
-
-## Endpoints da API
-
-| Método | Endpoint       | Token | Descrição                                                                         |
-| ------ | -------------- | ----- | --------------------------------------------------------------------------------- |
-| GET    | `/saude`       | Não   | Diz se o servidor está no ar                                                      |
-| POST   | `/entrar`      | Não   | Recebe `login` e `password` e devolve o token (máximo de 10 tentativas por minuto) |
-| POST   | `/sair`        | Sim   | Encerra o token enviado                                                           |
-| POST   | `/sincronizar` | Sim   | Recebe as mudanças do aparelho e devolve as novidades desde o último `cursor`     |
-
-O token vai no cabeçalho `Authorization: Bearer <token>`.
-
-**Como a sincronização decide:** cada cidade, cliente, cartão e produto leva a hora da última alteração. Se o mesmo cartão for mudado em dois celulares sem internet, vale a alteração mais recente do cartão inteiro.
+| Rescheduling | Summary | What I sold |
+| ------------ | ------- | ----------- |
+| ![Rescheduling](docs/screenshots/repassar.jpg) | ![Summary](docs/screenshots/resumo.jpg) | ![What I sold](docs/screenshots/vendidos.jpg) |
 
 ---
 
-## Estrutura do Projeto
+## API Endpoints
+
+| Method | Endpoint       | Token | Description                                                                        |
+| ------ | -------------- | ----- | ---------------------------------------------------------------------------------- |
+| GET    | `/saude`       | No    | Health check                                                                       |
+| POST   | `/entrar`      | No    | Receives `login` and `password` and returns the token (up to 10 attempts a minute) |
+| POST   | `/sair`        | Yes   | Revokes the token that was sent                                                    |
+| POST   | `/sincronizar` | Yes   | Receives the device's changes and returns what is new since the last `cursor`      |
+
+The token goes in the `Authorization: Bearer <token>` header.
+
+**How sync resolves conflicts:** every town, customer, card and product carries the time of its last change. If the same card is changed on two offline phones, the most recent change of the whole card wins.
+
+---
+
+## Project Structure
 
 ```
-├── app/                        # Aplicativo (Expo)
-│   ├── assets/                 # Logo, mascote e ícones
+├── app/                        # Mobile app (Expo)
+│   ├── assets/                 # Logo, mascot and icons
 │   ├── src/
-│   │   ├── app/                # Telas (Expo Router)
-│   │   │   ├── (tabs)/         # Cidades (tela inicial), Resumo e Produtos
-│   │   │   ├── cidade/[id].tsx # Clientes de uma cidade
+│   │   ├── app/                # Screens (Expo Router)
+│   │   │   ├── (tabs)/         # Towns (home), Summary and Products
+│   │   │   ├── cidade/[id].tsx # Customers of a town
 │   │   │   ├── cliente/[id].tsx
-│   │   │   ├── venda.tsx       # Cadastro de cliente e cartão
+│   │   │   ├── venda.tsx       # New customer and card
 │   │   │   ├── lista/[tipo].tsx
-│   │   │   ├── vendidos.tsx    # Quanto saiu de cada produto
-│   │   │   ├── avisos.tsx      # Hora e toque do aviso
-│   │   │   └── ajustes.tsx     # Cópia em arquivo e servidor
-│   │   ├── components/         # Botões, calendário e painéis
+│   │   │   ├── vendidos.tsx    # How much of each product was sold
+│   │   │   ├── avisos.tsx      # Reminder time and sound
+│   │   │   └── ajustes.tsx     # File backup and server
+│   │   ├── components/         # Buttons, calendar and sheets
 │   │   └── lib/
-│   │       ├── domain.ts       # Regras do fiado: datas, valores, rota e avisos
-│   │       ├── store.ts        # Dados em memória e gravação no aparelho
-│   │       ├── storage.ts      # SQLite do celular (storage.web.ts no navegador)
-│   │       ├── sync.ts         # Conversa com o servidor
-│   │       ├── reminders.ts    # Avisos do dia de cobrança
-│   │       └── backup.ts       # Cópia em arquivo
+│   │       ├── domain.ts       # Business rules: dates, amounts, route and reminders
+│   │       ├── store.ts        # In-memory data and saving to the device
+│   │       ├── storage.ts      # SQLite on the phone (storage.web.ts in the browser)
+│   │       ├── sync.ts         # Talks to the server
+│   │       ├── reminders.ts    # Collection day reminders
+│   │       └── backup.ts       # File backup
 │   ├── test/
-│   ├── app.json                # Nome, ícone e identificador do app
-│   └── eas.json                # Montagem do APK
-├── server/                     # Servidor (Fastify)
+│   ├── app.json                # App name, icon and identifier
+│   └── eas.json                # APK build
+├── server/                     # Server (Fastify)
 │   ├── src/
-│   │   ├── app.ts              # Rotas e validação
-│   │   ├── db.ts               # Banco, senhas e sincronização
-│   │   ├── criar-usuario.ts    # Comando que cria usuários
+│   │   ├── app.ts              # Routes and validation
+│   │   ├── db.ts               # Database, passwords and sync
+│   │   ├── criar-usuario.ts    # Command that creates users
 │   │   └── index.ts
 │   └── test/
 └── docs/screenshots/
@@ -97,37 +99,37 @@ O token vai no cabeçalho `Authorization: Bearer <token>`.
 
 ---
 
-## Tecnologias
+## Technologies
 
-**Aplicativo**
+**App**
 
-- React Native 0.88 e Expo SDK 58
+- React Native 0.88 and Expo SDK 58
 - TypeScript
-- Expo Router: navegação
-- expo-sqlite: banco de dados no celular
-- expo-notifications: avisos locais
-- expo-secure-store: guarda o token de acesso
-- Reanimated e Gesture Handler: animações e gestos
-- Zustand: estado do app
+- Expo Router: navigation
+- expo-sqlite: on-device database
+- expo-notifications: local reminders
+- expo-secure-store: stores the access token
+- Reanimated and Gesture Handler: animations and gestures
+- Zustand: app state
 
-**Servidor**
+**Server**
 
-- Node.js 24 ou mais novo, que roda TypeScript direto
-- Fastify 5, com `@fastify/cors` e `@fastify/rate-limit`
-- SQLite, pelo módulo `node:sqlite` do próprio Node (ainda experimental)
+- Node.js 24 or newer, which runs TypeScript directly
+- Fastify 5, with `@fastify/cors` and `@fastify/rate-limit`
+- SQLite, through Node's own `node:sqlite` module (still experimental)
 
 ---
 
-## Como Executar
+## How to Run
 
-**1. Clonar o repositório**
+**1. Clone the repository**
 
 ```bash
 git clone https://github.com/lucsemanoel/sabao-do-inga.git
 cd sabao-do-inga
 ```
 
-**2. Abrir o app**
+**2. Open the app**
 
 ```bash
 cd app
@@ -135,11 +137,11 @@ npm install
 npx expo start --go
 ```
 
-Leia o QR code com o Expo Go, com o celular na mesma rede do computador. Para ver no navegador, use `npm run web`; ali não existem avisos, e os dados ficam no próprio navegador.
+Scan the QR code with Expo Go, with the phone on the same network as the computer. To see it in the browser, use `npm run web`; there are no reminders there, and the data stays in the browser itself.
 
-**3. Ligar o servidor (opcional)**
+**3. Start the server (optional)**
 
-Em outro terminal, a partir da raiz do projeto:
+In another terminal, from the project root:
 
 ```bash
 cd server
@@ -148,18 +150,18 @@ npm run criar-usuario
 npm start
 ```
 
-| Variável  | Padrão         | Para que serve                                              |
-| --------- | -------------- | ----------------------------------------------------------- |
-| `PORT`    | `3333`         | Porta do servidor                                           |
-| `HOST`    | `0.0.0.0`      | Endereço em que ele escuta                                  |
-| `DB_PATH` | `dados.sqlite` | Arquivo do banco; use um disco que não seja apagado         |
-| `ORIGINS` | vazio          | Endereços liberados para o navegador, separados por vírgula |
+| Variable  | Default        | Purpose                                             |
+| --------- | -------------- | --------------------------------------------------- |
+| `PORT`    | `3333`         | Server port                                         |
+| `HOST`    | `0.0.0.0`      | Address it listens on                               |
+| `DB_PATH` | `dados.sqlite` | Database file; use a disk that is not wiped         |
+| `ORIGINS` | empty          | Origins allowed for the browser, separated by comma |
 
-No app, a conta é ligada em **Resumo > Cópia dos dados**.
+In the app, the account is connected in **Resumo > Cópia dos dados** (Summary > Data copy).
 
-**4. Gerar o APK**
+**4. Build the APK**
 
-Precisa de uma conta em [expo.dev](https://expo.dev) com acesso ao projeto. O APK é montado na nuvem, e no fim aparece o link para baixar.
+Requires an [expo.dev](https://expo.dev) account with access to the project. The APK is built in the cloud, and the download link appears at the end.
 
 ```bash
 npm install -g eas-cli
@@ -170,60 +172,64 @@ eas build --platform android --profile celular
 
 ---
 
-## Cuidados com os dados dos clientes
+## Handling Customer Data
 
-O app guarda nome, endereço, telefone, CPF, dívidas e o final do cartão do Bolsa Família de pessoas reais.
+The app stores the name, address, phone, CPF, debts and last digit of the Bolsa Família card of real people.
 
-**Como o projeto protege**
+**How the project protects it**
 
-- Não há cadastro aberto no servidor: usuários são criados só pelo comando `criar-usuario`.
-- As senhas são guardadas com scrypt e os tokens com SHA-256, nunca em texto puro. Trocar a senha derruba os aparelhos conectados.
-- Cada usuário só acessa os próprios registros.
-- O banco e os arquivos `.env` estão no `.gitignore`.
+- The server has no open sign-up: users are created only by the `criar-usuario` command.
+- Passwords are stored with scrypt and tokens with SHA-256, never in plain text. Changing the password disconnects the devices.
+- Each user can only access their own records.
+- The database and `.env` files are in `.gitignore`.
 
-**O que cabe a quem usa**
+**What is up to whoever runs it**
 
-- Publique o servidor somente com HTTPS. O APK não é preparado para endereços `http://`.
-- Faça cópia de segurança do arquivo do banco e limite quem tem acesso a ele.
-- Use bloqueio de tela no celular: o banco do aparelho não é criptografado pelo app.
-- A cópia em arquivo também não é criptografada. Guarde em lugar privado e não mande para outras pessoas.
-- Nunca use clientes reais em prints, testes ou exemplos.
+- Publish the server only over HTTPS. The APK is not set up for `http://` addresses.
+- Back up the database file and limit who can access it.
+- Use a screen lock on the phone: the app does not encrypt the on-device database.
+- The file backup is not encrypted either. Keep it somewhere private and do not send it to other people.
+- Never use real customers in screenshots, tests or examples.
 
-**Quando um cliente é excluído:** nome, telefone, CPF, endereço e compras são apagados do celular e, na sincronização seguinte, do servidor e dos outros aparelhos. Fica só um código sem dados pessoais, que serve para avisar da exclusão. As cópias em arquivo e as cópias do banco feitas antes continuam com os dados: apague as que não precisar mais, porque voltar uma cópia antiga também pode trazer o cliente de volta.
+**When a customer is deleted:** name, phone, CPF, address and purchases are erased from the phone and, on the next sync, from the server and the other devices. Only a code with no personal data remains, used to announce the deletion. File backups and database copies made earlier still hold the data: delete the ones you no longer need, because restoring an old copy can also bring the customer back.
 
 ---
 
-## Como rodar os testes
+## Tests
 
-A partir da raiz do projeto, depois do `npm install` em cada pasta:
+From the project root, after running `npm install` in each folder:
 
 ```bash
-# Aplicativo
+# App
 cd app
 npm test
 npm run typecheck
 
-# Servidor
+# Server
 cd ../server
 npm test
 npm run typecheck
 ```
 
-| Onde      | O que os testes cobrem                                                                                                       |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `app/`    | Datas, valores, máscaras de CPF e telefone, pagamento em partes e corrigido, repasse, ordem das cobranças, avisos, mensagens e cópia em arquivo |
-| `server/` | Login, separação entre usuários, conflitos, exclusões, paginação e validação dos dados recebidos                             |
+| Where     | What the tests cover                                                                                                                            |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/`    | Dates, amounts, CPF and phone masks, partial and corrected payments, rescheduling, collection order, reminders, messages and file backup         |
+| `server/` | Login, isolation between users, conflicts, deletions, pagination and validation of incoming data                                                 |
 
-Os testes não abrem as telas. Teclado, gestos, avisos e uso sem internet precisam ser conferidos em um celular.
-
----
-
-## Licença
-
-O código está público para consulta e portfólio, com todos os direitos reservados: não é permitido copiar, usar ou distribuir sem autorização. O nome, a logo e o mascote pertencem ao dono da marca Sabão do Ingá. Veja o arquivo [LICENSE](LICENSE).
+The tests do not open the screens. Keyboard, gestures, reminders and offline use must be checked on a phone.
 
 ---
 
-## Autor
+## License
+
+The code is public for reference and portfolio purposes, with all rights reserved: copying, using or distributing it without permission is not allowed. The name, logo and mascot belong to the owner of the Sabão do Ingá brand. See the [LICENSE](LICENSE) file.
+
+---
+
+## Author
 
 - [Lucas Emanoel da Silva Freitas](https://www.linkedin.com/in/lucas-emanoel-38a440238/)
+
+---
+
+[Leia em Português](README.pt-br.md)

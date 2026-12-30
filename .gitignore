@@ -4,3 +4,10 @@ node_modules/
 .env
 .expo/
 dist/
+.env.*
+# Cópias com dados de clientes e arquivos de instalação
+sabao-do-inga-*.json
+*.apk
+*.aab
+*.jks
+*.keystore

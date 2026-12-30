@@ -34,9 +34,13 @@ O app substitui o cartão de papel: guarda clientes e compras no celular, funcio
 
 Os clientes que aparecem nas telas são inventados.
 
-| Cidades | Repassar | Cliente | Produtos do cartão |
-| ------- | -------- | ------- | ------------------ |
-| ![Cidades](docs/screenshots/cidades.jpg) | ![Repassar](docs/screenshots/repassar.jpg) | ![Cliente](docs/screenshots/cliente.jpg) | ![Produtos do cartão](docs/screenshots/produtos-do-cartao.jpg) |
+| Cidades | Cliente | Produtos do cartão |
+| ------- | ------- | ------------------ |
+| ![Cidades](docs/screenshots/cidades.jpg) | ![Cliente](docs/screenshots/cliente.jpg) | ![Produtos do cartão](docs/screenshots/produtos-do-cartao.jpg) |
+
+| Repassar | Resumo | O que eu vendi |
+| -------- | ------ | -------------- |
+| ![Repassar](docs/screenshots/repassar.jpg) | ![Resumo](docs/screenshots/resumo.jpg) | ![O que eu vendi](docs/screenshots/vendidos.jpg) |
 
 ---
 
@@ -211,6 +215,12 @@ npm run typecheck
 | `server/` | Login, separação entre usuários, conflitos, exclusões, paginação e validação dos dados recebidos                             |
 
 Os testes não abrem as telas. Teclado, gestos, avisos e uso sem internet precisam ser conferidos em um celular.
+
+---
+
+## Licença
+
+O código está público para consulta e portfólio, com todos os direitos reservados: não é permitido copiar, usar ou distribuir sem autorização. O nome, a logo e o mascote pertencem ao dono da marca Sabão do Ingá. Veja o arquivo [LICENSE](LICENSE).
 
 ---
 

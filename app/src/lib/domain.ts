@@ -331,7 +331,7 @@ export function buildReminders(entries: DueEntry[], from: string, max: number): 
     .slice(0, max)
     .map(([date, list]) => {
       const moved = list.filter((e) => e.card.moves.at(-1)?.to === date).length;
-      const cities = groupRoute(list).map((g) => g.city.name).join(', ');
+      const cities = groupRoute(list).map((g) => `${g.entries.length} em ${g.city.name}`).join(', ');
       const total = formatMoney(sum(list.map((e) => cardLeft(e.card))));
       return {
         date,

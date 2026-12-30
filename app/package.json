@@ -1,6 +1,6 @@
 {
   "name": "sabao-do-inga-app",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/baloo-2": "^0.4.2",

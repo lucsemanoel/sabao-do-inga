@@ -124,8 +124,14 @@ test('rota em ordem de rua e número; aviso soma o dia e conta os repassados', (
   ];
   assert.deepEqual(d.groupRoute(entries)[0]!.entries.map((x) => x.customer.number), ['3', '20', '100']);
   assert.deepEqual(d.buildReminders(entries, '2027-01-01', 60), [
-    { date: '2027-01-17', title: 'Hoje tem 2 cobranças: R$ 50', body: 'Ingá. 1 cliente repassado para hoje.' },
+    { date: '2027-01-17', title: 'Hoje tem 2 cobranças: R$ 50', body: '2 em Ingá. 1 cliente repassado para hoje.' },
   ]);
+});
+
+test('aviso do dia diz quantos cartões há em cada cidade', () => {
+  const e = (id: string, name: string) => ({ card: card({ id }), customer: customer({ id }), city: { id: name, name } });
+  const [r] = d.buildReminders([e('1', 'JUAREZ TÁVORA'), e('2', 'INGÁ'), e('3', 'JUAREZ TÁVORA')], '2027-01-01', 60);
+  assert.deepEqual(r, { date: '2027-01-17', title: 'Hoje tem 3 cobranças: R$ 75', body: '1 em INGÁ, 2 em JUAREZ TÁVORA.' });
 });
 
 test('cartão pago não entra na lista de cobrança', () => {

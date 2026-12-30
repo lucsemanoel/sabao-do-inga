@@ -1,8 +1,9 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
-import * as IntentLauncher from 'expo-intent-launcher';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
+import { COPY_FOLDER, isCopyFolder } from './backup-format';
+import { getMeta, setMeta } from './storage';
 
 const folder = new Directory(Paths.cache, 'copias');
 
@@ -13,23 +14,48 @@ export function clearSharedCopies() {
 
 export const canShare = true;
 
-/**
- * Abre a tela do Android de salvar arquivo: a pessoa escolhe a pasta, como ao exportar os contatos.
- * Devolve false se ela desistiu.
- */
+/** A pasta das cópias, se já foi escolhida e continua no celular. */
+function copyFolder(): Directory | null {
+  const uri = getMeta('copyFolder');
+  if (!uri) return null;
+  const chosen = new Directory(uri);
+  return chosen.exists ? chosen : null;
+}
+
+/** Na primeira vez, o Android pergunta onde a pasta vai ficar. */
+export const needsFolder = () => Platform.OS === 'android' && !copyFolder();
+
+/** Pergunta o lugar e cria nele a pasta do Sabão. Devolve null se a pessoa desistiu. */
+async function chooseFolder(): Promise<Directory | null> {
+  let place: Directory;
+  try {
+    place = await Directory.pickDirectoryAsync('content://com.android.externalstorage.documents/document/primary%3ADocuments');
+  } catch (error) {
+    if ((error as { code?: string }).code === 'ERR_PICKER_CANCELLED') return null;
+    throw error;
+  }
+  // Quem reinstalou o app já tem a pasta: usa a mesma em vez de criar outra.
+  const found = [place, ...place.list()].find((x) => x instanceof Directory && isCopyFolder(x.uri)) as Directory | undefined;
+  const chosen = found ?? place.createDirectory(COPY_FOLDER);
+  setMeta('copyFolder', chosen.uri);
+  return chosen;
+}
+
+/** Salva na pasta Sabão do Ingá, separada dos outros arquivos. Devolve false se a pessoa desistiu. */
 export async function saveVcf(name: string, text: string): Promise<boolean> {
   if (Platform.OS !== 'android') {
     await shareText(name, text, 'text/vcard');
     return true;
   }
-  const result = await IntentLauncher.startActivityAsync('android.intent.action.CREATE_DOCUMENT', {
-    type: 'text/x-vcard', category: 'android.intent.category.OPENABLE', extra: { 'android.intent.extra.TITLE': name },
-  });
-  if (result.resultCode !== IntentLauncher.ResultCode.Success || !result.data) return false;
-  const file = new File(result.data);
+  const target = copyFolder() ?? (await chooseFolder());
+  if (!target) return false;
+  const file = target.createFile(name, 'text/x-vcard');
   await file.write(text);
   // Lê de novo: cópia pela metade é pior do que nenhuma.
-  if ((await file.text()) !== text) throw new Error('A cópia não foi gravada inteira.');
+  if ((await file.text()) !== text) {
+    file.delete();
+    throw new Error('A cópia não foi gravada inteira.');
+  }
   return true;
 }
 

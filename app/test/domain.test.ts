@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as d from '../src/lib/domain.ts';
 import { dropExamples, eraseDeleted, hasLeftovers } from '../src/lib/records.ts';
-import { decodeBackup, encodeBackup, encodeVcf } from '../src/lib/backup-format.ts';
+import { decodeBackup, encodeBackup, encodeVcf, isCopyFolder } from '../src/lib/backup-format.ts';
 
 const line = (over: Partial<d.Line> = {}): d.Line =>
   ({ id: 'l', productId: 'p-sabao', name: 'Sabão', detail: '', qty: 1, totalCents: 2500, ...over });
@@ -169,6 +169,14 @@ test('vendas abrem no mês dos cartões já escritos para a frente', () => {
   assert.equal(d.salesDay([on('2026-12-29'), on('2027-01-01')], '2026-12-30'), '2027-01-01');
   // Ano digitado errado não leva a tela para longe.
   assert.equal(d.salesDay([on('2072-01-01')], '2026-12-30'), '2026-12-30');
+});
+
+test('pasta das cópias: reconhece a que já existe no celular', () => {
+  const at = 'content://com.android.externalstorage.documents/tree/primary%3ADocuments';
+  assert.equal(isCopyFolder(`${at}/document/primary%3ADocuments%2FSab%C3%A3o%20do%20Ing%C3%A1/`), true);
+  assert.equal(isCopyFolder('content://com.android.externalstorage.documents/tree/primary%3ASab%C3%A3o%20do%20Ing%C3%A1'), true);
+  assert.equal(isCopyFolder(`${at}/`), false);
+  assert.equal(isCopyFolder(`${at}/document/primary%3ADocuments%2FSab%C3%A3o%20do%20Ing%C3%A1%20antigo`), false);
 });
 
 test('resumo da cópia: conta o que existe e separa o à vista do fiado', () => {

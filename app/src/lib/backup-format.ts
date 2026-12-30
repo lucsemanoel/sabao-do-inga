@@ -34,6 +34,12 @@ export function encodeVcf(records: Rec[]): string {
     .map((line) => `${line}\r\n`).join('');
 }
 
+export const COPY_FOLDER = 'Sabão do Ingá';
+
+/** O Android dá um endereço, e não um nome: ".../primary%3ADocuments%2FSab%C3%A3o%20do%20Ing%C3%A1/". */
+export const isCopyFolder = (uri: string) =>
+  decodeURIComponent(uri).normalize('NFC').replace(/\/+$/, '').split(/[/:]/).pop() === COPY_FOLDER;
+
 /** Aceita o .vcf e também as cópias antigas, em .json. */
 function innerText(text: string): string {
   if (!/^\uFEFF?BEGIN:VCARD/i.test(text)) return text;

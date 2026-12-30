@@ -26,7 +26,7 @@ O app substitui o cartão de papel: guarda clientes e compras no celular, funcio
 | Resumo                     | Total a receber, recebido, em atraso e repasse; tocar abre as cidades e, em cada uma, os clientes. Valor por cidade                                                    |
 | Venda à vista              | Aba só para o que foi pago na hora, sem cliente; não se mistura com o fiado |
 | O que eu vendi             | Quantidade e valor de cada produto e de cada tipo, por dia, semana ou mês; tudo junto, só fiado ou só à vista |
-| Cópia em arquivo           | Salva todos os dados em um arquivo .vcf no celular, como a cópia dos contatos, e traz de volta                                                              |
+| Cópia em arquivo           | Salva todos os dados em um arquivo .vcf na pasta Sabão do Ingá do celular, como a cópia dos contatos, e traz de volta                                                              |
 | Sincronização              | Opcional: envia as mudanças ao servidor quando há internet e recebe as de outro aparelho                        |
 
 ---

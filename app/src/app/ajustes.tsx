@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, View } from 'react-native';
 import { Body, Btn, Field, Header, Panel, T } from '../components/ui';
-import { canShare, pickText, saveVcf, shareText } from '../lib/backup';
-import { decodeBackup, encodeBackup, encodeVcf } from '../lib/backup-format';
+import { canShare, needsFolder, pickText, saveVcf, shareText } from '../lib/backup';
+import { COPY_FOLDER, decodeBackup, encodeBackup, encodeVcf } from '../lib/backup-format';
 import { describeRecords, timeNow } from '../lib/domain';
 import { restore, useStore } from '../lib/store';
 import { signIn, signOut, syncNow, useSync } from '../lib/sync';
@@ -16,8 +16,18 @@ function FileCopy() {
   const copyName = () => `sabao-do-inga-${useStore.getState().today}-${timeNow().replace(':', 'h')}`;
   const all = () => [...useStore.getState().records.values()];
   const failed = () => showToast('Não consegui salvar a cópia. Tente de novo.');
-  const save = () =>
-    saveVcf(`${copyName()}.vcf`, encodeVcf(all())).then((ok) => { if (ok) showToast('Cópia salva.'); }, failed);
+  const saveNow = () =>
+    saveVcf(`${copyName()}.vcf`, encodeVcf(all())).then((ok) => {
+      if (ok) showToast(canShare ? `Cópia salva na pasta ${COPY_FOLDER}.` : 'Cópia salva nos Downloads.');
+    }, failed);
+  const save = () => {
+    if (!needsFolder()) return void saveNow();
+    askConfirm({
+      title: `Pasta ${COPY_FOLDER}`, action: 'Escolher o lugar',
+      message: `O celular vai mostrar as pastas dele. Escolha uma, como Documentos, toque em "Usar esta pasta" e depois em "Permitir". O app cria a pasta ${COPY_FOLDER} dentro dela.\n\nÉ só nesta vez: as próximas cópias vão direto para lá.`,
+      onConfirm: () => void saveNow(),
+    });
+  };
   const share = () => shareText(`${copyName()}.json`, encodeBackup(all())).catch(failed);
   const bring = async () => {
     const text = await pickText().catch(() => '');
@@ -33,9 +43,9 @@ function FileCopy() {
   return (
     <Panel>
       <T v="heading">Cópia em arquivo</T>
-      <T c={color.muted}>Salva um arquivo .vcf no celular, como a cópia dos contatos. Vai tudo: cidades, clientes, cartões e produtos. Não mande para outras pessoas.</T>
+      <T c={color.muted}>{`Salva um arquivo .vcf ${canShare ? `na pasta ${COPY_FOLDER}, no celular` : 'nos Downloads'}, como a cópia dos contatos. Vai tudo: cidades, clientes, cartões e produtos. Não mande para outras pessoas.`}</T>
       <T v="strong">{`No app agora: ${now}.`}</T>
-      <Btn title="Salvar uma cópia agora" icon="download-outline" onPress={() => void save()} />
+      <Btn title="Salvar uma cópia agora" icon="download-outline" onPress={save} />
       {canShare && <Btn title="Mandar para o Drive" icon="share-outline" tone="plain" onPress={() => void share()} />}
       <Btn title="Conferir ou voltar uma cópia" icon="folder-open-outline" tone="plain" onPress={() => void bring()} />
       <T v="small" c={color.muted}>Para conferir, escolha o arquivo: aparece o que tem nele antes de mudar qualquer coisa. Não precisa apagar nada do app. Abra a cópia por aqui: pelos Contatos do celular entram só os nomes, sem os cartões.</T>

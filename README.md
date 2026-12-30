@@ -28,7 +28,7 @@ The app replaces the paper card used for store credit (_fiado_): it keeps custom
 | Summary                | Total receivable, received, overdue and rescheduled; tapping opens the towns and, inside each one, the customers. Amount per town                   |
 | Cash sales             | Separate tab for what was paid on the spot, with no customer; never mixed with store credit                                                         |
 | What I sold            | Quantity and amount of each product and type, by day, week or month; everything, credit only or cash only                                           |
-| File backup            | Saves all data to a .vcf file on the phone, like a contacts export, and restores it                                                                                                            |
+| File backup            | Saves all data to a .vcf file in a Sabão do Ingá folder on the phone, like a contacts export, and restores it                                                                                                            |
 | Sync                   | Optional: sends changes to the server when there is internet and receives those from another device                                                 |
 
 ---

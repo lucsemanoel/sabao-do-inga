@@ -3,6 +3,9 @@ export const clearSharedCopies = () => {};
 /** No navegador, compartilhar seria só baixar outro arquivo. */
 export const canShare = false;
 
+/** O navegador guarda sempre nos Downloads. */
+export const needsFolder = () => false;
+
 export async function saveVcf(name: string, text: string) {
   await shareText(name, text, 'text/vcard');
   return true;

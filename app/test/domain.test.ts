@@ -47,6 +47,44 @@ test('dois sabões dão 50 reais e valor digitado à mão mantém a proporção'
   assert.equal(d.withQty(cleared, 3, 2000).totalCents, 6000);
 });
 
+test('vários tipos do mesmo produto: marca, divide a quantidade e desmarca', () => {
+  const mark = (total: number, ...names: string[]) =>
+    names.reduce<d.Share[]>((all, x) => d.togglePick(all, x, total), []).map((p) => `${p.qty} ${p.detail}`);
+  assert.deepEqual(mark(3, 'MIX'), ['3 MIX']);
+  assert.deepEqual(mark(3, 'MIX', 'CARIBE'), ['2 MIX', '1 CARIBE']);
+  assert.deepEqual(mark(3, 'MIX', 'CARIBE', 'ARIEL'), ['1 MIX', '1 CARIBE', '1 ARIEL']);
+  // Marcou mais tipos do que a quantidade: o cliente levou mais um.
+  assert.deepEqual(mark(2, 'MIX', 'CARIBE', 'ARIEL'), ['1 MIX', '1 CARIBE', '1 ARIEL']);
+  assert.deepEqual(mark(2, 'MIX', 'CARIBE', 'ARIEL', 'Mix'), ['1 CARIBE', '1 ARIEL']);
+  assert.deepEqual(mark(2, 'MIX', 'CARIBE', 'CARIBE'), ['2 MIX']);
+  const two = [{ detail: 'MIX', qty: 2 }, { detail: 'CARIBE', qty: 1 }];
+  assert.deepEqual(d.sharePicks(two, 1, 2, 3).map((p) => p.qty), [1, 2]);
+  assert.deepEqual(d.sharePicks(two, 0, 1, 3).map((p) => p.qty), [1, 2]);
+  assert.deepEqual(d.sharePicks(two, 1, 5, 3).map((p) => p.qty), [1, 5]);
+  assert.deepEqual(d.sharePicks([two[0]!], 0, 1, 2).map((p) => p.qty), [1]);
+});
+
+test('separar em tipos: uma linha para cada, sem mudar o valor, e o vendido mostra cada um', () => {
+  let n = 0;
+  const split = (lines: d.Line[], ...picks: [string, number][]) =>
+    d.splitLines(lines, picks.map(([detail, qty]) => ({ detail, qty })), 2500, () => `n${++n}`);
+  const show = (lines: d.Line[]) => lines.map((l) => [l.id, l.detail, l.qty, l.totalCents]);
+  const three = split([line({ qty: 3, totalCents: 7500 })], ['MIX', 1], ['CARIBE', 1], ['ARIEL', 1]);
+  assert.deepEqual(show(three), [['l', 'MIX', 1, 2500], ['n1', 'CARIBE', 1, 2500], ['n2', 'ARIEL', 1, 2500]]);
+  // Três por R$ 100 continuam R$ 100.
+  assert.equal(d.cardTotal({ lines: split([line({ qty: 3, totalCents: 10000 })], ['MIX', 1], ['CARIBE', 1], ['ARIEL', 1]) }), 10000);
+  // Entrou mais um: cobra mais um e não mexe nos que já estavam.
+  assert.deepEqual(show(split(three, ['MIX', 1], ['CARIBE', 1], ['ARIEL', 1], ['COCO', 1])).at(-1)!.slice(1), ['COCO', 1, 2500]);
+  assert.deepEqual(show(split(three, ['MIX', 3])), [['l', 'MIX', 3, 7500]]);
+  assert.deepEqual(show(split(three, ['MIX', 1], ['CARIBE', 1], ['ARIEL', 1], ['', 0])), show(three));
+  // Quantidade ainda sem valor usa o preço da lista.
+  assert.equal(split([line({ qty: 2, totalCents: 0 })], ['MIX', 1], ['COCO', 1])[0]!.totalCents, 2500);
+  const products = d.SEED_PRODUCTS.map(d.upperName);
+  assert.deepEqual(d.soldBetween([card({ cash: true, customerId: '', lines: three })], products, '2026-12-01', '2026-12-31').items, [
+    { name: 'SABÃO', qty: 3, cents: 7500, details: [{ detail: 'ARIEL', qty: 1 }, { detail: 'CARIBE', qty: 1 }, { detail: 'MIX', qty: 1 }] },
+  ]);
+});
+
 test('pagamento em partes, sem passar do que falta', () => {
   let c = d.receive(card(), 1000, '2027-01-17', 'a');
   assert.equal(d.cardLeft(c), 1500);

@@ -159,6 +159,57 @@ export function withQty(line: Line, qty: number, priceCents: number): Line {
   return { ...line, qty, totalCents: Math.round((unit * qty) / 100) * 100 };
 }
 
+/** Quantos de cada tipo, na hora de escolher: 1 MIX, 1 CARIBE, 1 ARIEL. */
+export type Share = { detail: string; qty: number };
+const picked = (picks: Share[]) => sum(picks.map((p) => p.qty));
+
+/** Muda a quantidade de um tipo e acerta os outros, para a soma continuar a do cartão. Nenhum outro fica sem nada: se precisar, a soma aumenta. */
+export function sharePicks(picks: Share[], index: number, qty: number, total: number): Share[] {
+  const next = picks.map((p, i) => (i === index ? { ...p, qty } : { ...p }));
+  const biggest = () => next.filter((_, i) => i !== index).sort((a, b) => b.qty - a.qty)[0];
+  const missing = total - picked(next);
+  if (missing > 0 && biggest()) biggest()!.qty += missing;
+  for (let extra = -missing; extra > 0 && (biggest()?.qty ?? 0) > 1; extra--) biggest()!.qty--;
+  return next;
+}
+
+/** Marca ou desmarca um tipo. O primeiro leva a quantidade toda; cada um que entra depois tira uma do que tem mais. */
+export function togglePick(picks: Share[], detail: string, total: number): Share[] {
+  const at = picks.findIndex((p) => normalize(p.detail) === normalize(detail));
+  if (at >= 0) return sharePicks(picks, at, 0, total).filter((_, i) => i !== at);
+  return sharePicks([...picks, { detail, qty: 0 }], picks.length, Math.max(1, total - picked(picks)), total);
+}
+
+/** Separa um produto do cartão em uma linha para cada tipo, sem mudar o valor quando a quantidade é a mesma. */
+export function splitLines(lines: Line[], picks: Share[], priceCents: number, newId: () => string): Line[] {
+  const written = lines.filter((l) => l.qty);
+  const same = (p: Share) => written.filter((l) => normalize(l.detail) === normalize(p.detail));
+  const isKept = (p: Share) => sum(same(p).map((l) => l.qty)) === p.qty;
+  const wanted = picks.filter((p) => p.qty > 0);
+  const kept = wanted.filter(isKept).flatMap(same);
+  const old = written.filter((l) => !kept.includes(l));
+  const fresh = wanted.filter((p) => !isKept(p));
+
+  const from = old.length ? old : written;
+  const oldQty = sum(from.map((l) => l.qty));
+  const oldCents = sum(from.map((l) => l.totalCents));
+  const qty = picked(fresh);
+  const total = old.length && oldCents && qty === oldQty ? oldCents : Math.round(((oldCents / oldQty || priceCents) * qty) / 100) * 100;
+  // O que sobra da divisão fica no último: três por R$ 100 não viram R$ 99.
+  let doneQty = 0;
+  let doneCents = 0;
+  const free = old.filter((l) => !fresh.some((p) => same(p)[0] === l));
+  const made = fresh.map((p): Line => {
+    doneQty += p.qty;
+    const until = doneQty === qty ? total : Math.round((total * doneQty) / qty / 100) * 100;
+    const totalCents = until - doneCents;
+    doneCents = until;
+    const base = same(p)[0] ?? free.shift() ?? { ...lines[0]!, id: newId() };
+    return { ...base, detail: p.detail, qty: p.qty, totalCents };
+  });
+  return wanted.flatMap((p) => (isKept(p) ? same(p) : [made[fresh.indexOf(p)]!]));
+}
+
 export function receive(card: Card, cents: number, date: string, paymentId: string, time?: string): Card {
   const amount = Math.min(cents, cardLeft(card));
   if (amount <= 0) return card;

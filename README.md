@@ -22,7 +22,7 @@ The app replaces the paper card used for store credit (_fiado_): it keeps custom
 | Towns and customers    | Home screen with search and an A to Z list; customer record with address, phone, CPF (Brazilian tax ID) and the last digit of the Bolsa Família card |
 | Customer page          | It is the card itself, laid out like the paper one; the newest comes first and, once everything is paid, a blank one appears                        |
 | Purchase card          | Type the quantity in the box and the price fills in by itself; the price can also be typed; due in 30 days by default                               |
-| Product type           | Records which soap or softener scent the customer uses: tap the box next to the name, then pick or type                                             |
+| Product type           | Records which soap or softener scent the customer uses: tap the box next to the name, then pick or type; with two or more units, mark several scents and how many of each                                             |
 | WhatsApp message       | Text prepared according to the due date, editable before WhatsApp opens                                                                             |
 | Products and prices    | Add, edit, remove and drag to reorder; add, fix and delete the scents of each product; saved cards keep the old price                               |
 | Summary                | Total receivable, received, overdue and rescheduled; tapping opens the towns and, inside each one, the customers. Amount per town                   |

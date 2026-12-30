@@ -5,7 +5,8 @@ import { KeyboardAvoidingView, Pressable, StyleSheet, TextInput, useWindowDimens
 import { call, openMap, writeMessage } from '../lib/contact';
 import {
   addDays, cardLeft, cardPaid, cardTotal, DEFAULT_TERM_DAYS, detailOptions, digits, formatDate, formatMoney, isOpen, learnDetails, maskCpf,
-  maskPhone, normalize, plural, productFor, upperLines, withQty, type Card, type Customer, type Line, type Product,
+  maskPhone, normalize, plural, productFor, sharePicks, splitLines, togglePick, upperLines, withQty,
+  type Card, type Customer, type Line, type Share, type Product,
 } from '../lib/domain';
 import { getData, newId, useData, useToday, write, type Write } from '../lib/store';
 import { color, font, MAX_WIDTH } from '../lib/theme';
@@ -36,6 +37,52 @@ function DetailPicker({ value, options, onDone }: { value: string; options: stri
   );
 }
 
+/** Com dois ou mais, dá para marcar vários tipos e dizer quantos de cada. */
+function DetailsPicker({ lines, options, onDone }: { lines: Line[]; options: string[]; onDone: (picks: Share[]) => void }) {
+  const total = lines.reduce((n, l) => n + l.qty, 0);
+  const [picks, setPicks] = useState(() =>
+    lines.filter((l) => l.qty && l.detail).reduce<Share[]>((all, { detail, qty }) => {
+      const same = all.find((p) => normalize(p.detail) === normalize(detail));
+      return same ? all.map((p) => (p === same ? { ...p, qty: p.qty + qty } : p)) : [...all, { detail, qty }];
+    }, []),
+  );
+  const [text, setText] = useState('');
+  const isOn = (detail: string) => picks.some((p) => normalize(p.detail) === normalize(detail));
+  const written = text.trim().toUpperCase();
+  const withText = written && !isOn(written) ? togglePick(picks, written, total) : picks;
+  const all = [...options, ...picks.map((p) => p.detail).filter((x) => !options.some((o) => normalize(o) === normalize(x)))];
+  const shown = all.filter((x) => matches(x, text));
+  const missing = total - picks.reduce((n, p) => n + p.qty, 0);
+  return (
+    <>
+      <T c={color.muted}>Pode marcar mais de um.</T>
+      {!!shown.length && (
+        <View style={s.wrap}>
+          {shown.map((x) => (
+            <Chip key={x} title={x} selected={isOn(x)} onPress={() => { setPicks(togglePick(picks, x, total)); setText(''); }} />
+          ))}
+        </View>
+      )}
+      {picks.map((p, i) => (
+        <View key={p.detail} style={s.row}>
+          <Field
+            label={`Quantidade de ${p.detail}`} hideLabel value={p.qty ? String(p.qty) : ''} keyboardType="number-pad" inputMode="numeric"
+            selectTextOnFocus inputStyle={v.qty}
+            onChangeText={(value) => setPicks(sharePicks(picks, i, Number(digits(value).slice(0, 3)), total))}
+          />
+          <T v="strong" style={{ flex: 1 }}>{p.detail}</T>
+        </View>
+      ))}
+      {picks.length > 0 && missing > 0 && <T v="strong" c={color.orange}>{`Falta escolher ${missing}`}</T>}
+      <Field
+        label="Ou escreva outro" upper autoFocus={!options.length && !picks.length} value={text} onChangeText={setText}
+        returnKeyType="done" submitBehavior="submit" onSubmitEditing={() => { setPicks(withText); setText(''); }}
+      />
+      <Btn title="Pronto" onPress={() => onDone(withText)} />
+    </>
+  );
+}
+
 /** Largura aproximada do texto em maiúsculas com letra de tamanho 1: o I é estreito; M, W, O e Q são largos. */
 const wide = (text: string) => [...text].reduce((n, c) => n + (/[IÍ1 -]/.test(c) ? 0.32 : /[MW]/.test(c) ? 0.9 : /[OÓÔÕQGN]/.test(c) ? 0.76 : 0.65), 0);
 const size = (fontSize: number) => ({ fontSize, lineHeight: Math.round(fontSize * 1.3) });
@@ -58,12 +105,17 @@ function sideBySide(name: string, detail: string, room: number, scale: number) {
 }
 
 /** Uma linha do cartão: escreve a quantidade no quadradinho e o valor aparece sozinho. */
-function LineRow({ line, price, options = [], onChange }: { line: Line; price: number; options?: string[]; onChange: (line: Line) => void }) {
+function LineRow({ line, price, options = [], group = [line], onChange, onSplit }: {
+  line: Line; price: number; options?: string[]; onChange: (line: Line) => void;
+  /** As linhas do mesmo produto no cartão, uma para cada tipo. */
+  group?: Line[]; onSplit: (before: Line[], after: Line[]) => void;
+}) {
   const box = useRef<ComponentRef<typeof TextInput>>(null);
   // Guarda o preço de cada um, para não se perder enquanto a quantidade é apagada e escrita de novo.
   const [unit, setUnit] = useState(line.qty ? line.totalCents / line.qty : 0);
   const [choosing, setChoosing] = useState(false);
   const each = unit || price;
+  const count = group.reduce((n, l) => n + l.qty, 0);
   const name = line.name || 'outro produto';
   const { width, fontScale } = useWindowDimensions();
   // 192 é o que a quantidade, o valor e as margens ocupam na linha.
@@ -91,10 +143,21 @@ function LineRow({ line, price, options = [], onChange }: { line: Line; price: n
             </Tap>
           )}
           <Sheet open={choosing} onClose={() => setChoosing(false)} title={`Qual ${line.name}?`}>
-            <DetailPicker
-              value={line.detail} options={options}
-              onDone={(detail) => { onChange({ ...line, detail }); setChoosing(false); }}
-            />
+            {count > 1 ? (
+              <DetailsPicker
+                lines={group} options={options}
+                onDone={(picks) => {
+                  const missing = count - picks.reduce((n, p) => n + p.qty, 0);
+                  onSplit(group, splitLines(group, [...picks, { detail: '', qty: Math.max(0, missing) }], price, newId));
+                  setChoosing(false);
+                }}
+              />
+            ) : (
+              <DetailPicker
+                value={line.detail} options={options}
+                onDone={(detail) => { onChange({ ...line, detail }); setChoosing(false); }}
+              />
+            )}
           </Sheet>
         </View>
       ) : (
@@ -126,11 +189,13 @@ const blankLine = (product: Product | null): Line => ({
   id: newId(), productId: product?.id ?? null, name: product?.name ?? '', detail: '', qty: 0, totalCents: 0,
 });
 
-function ProductItem({ product, lines, options, onChange }: { product: Product; lines: Line[]; options: string[]; onChange: (line: Line) => void }) {
+function ProductItem({ product, lines, options, onChange, onSplit }: {
+  product: Product; lines: Line[]; options: string[]; onChange: (line: Line) => void; onSplit: (before: Line[], after: Line[]) => void;
+}) {
   // A linha vazia já nasce com id: ao digitar, ela entra no cartão sem fechar o teclado.
   const [blank] = useState(() => blankLine(product));
   return (lines.length ? lines : [blank]).map((line) => (
-    <LineRow key={line.id} line={line} price={product.priceCents} options={options} onChange={onChange} />
+    <LineRow key={line.id} line={line} price={product.priceCents} options={options} group={lines.length ? lines : [blank]} onChange={onChange} onSplit={onSplit} />
   ));
 }
 
@@ -234,6 +299,14 @@ export function CardForm({
     editCard({
       lines: card.lines.some((l) => l.id === line.id) ? card.lines.map((l) => (l.id === line.id ? line : l)) : [...card.lines, line],
     });
+
+  /** Troca as linhas de um produto pelas novas, no mesmo lugar do cartão. */
+  const splitLine = (before: Line[], after: Line[]) => {
+    const ids = new Set(before.map((l) => l.id));
+    const at = card.lines.findIndex((l) => ids.has(l.id));
+    const rest = card.lines.filter((l) => !ids.has(l.id));
+    editCard({ lines: [...rest.slice(0, at), ...after, ...rest.slice(at)] });
+  };
 
   if (cash ? cardId && !savedCard && !done : !savedCustomer && !cityById.has(customer.cityId)) return <Header title="Cadastro não encontrado" back />;
 
@@ -351,11 +424,11 @@ export function CardForm({
               {products.map((p) => (
                 <ProductItem
                   key={p.id} product={p} lines={card.lines.filter((l) => l.productId === p.id)}
-                  options={detailOptions(sales, p, customer.id)} onChange={setLine}
+                  options={detailOptions(sales, p, customer.id)} onChange={setLine} onSplit={splitLine}
                 />
               ))}
               {otherRows.map((l) => (
-                <LineRow key={l.id} line={l} price={productFor(products, l.name)?.priceCents ?? 0} onChange={setLine} />
+                <LineRow key={l.id} line={l} price={productFor(products, l.name)?.priceCents ?? 0} onChange={setLine} onSplit={splitLine} />
               ))}
               {otherRows.every((l) => l.qty) && (
                 <Tap onPress={() => setOtherBlank(blankLine(null))} label="Outro produto" style={{ paddingTop: 12, alignSelf: 'flex-start' }}>

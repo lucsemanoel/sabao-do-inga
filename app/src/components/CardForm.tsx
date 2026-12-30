@@ -342,7 +342,7 @@ export function CardForm({
               {products.map((p) => (
                 <ProductItem
                   key={p.id} product={p} lines={card.lines.filter((l) => l.productId === p.id)}
-                  options={detailOptions(cards, p.id, customer.id)} onChange={setLine}
+                  options={detailOptions(cards, p, customer.id)} onChange={setLine}
                 />
               ))}
               {otherRows.map((l) => (

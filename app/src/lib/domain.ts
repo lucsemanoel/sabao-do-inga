@@ -173,20 +173,28 @@ export function postpone(card: Card, to: string, date: string): Card {
 }
 
 /** Tipos que já aparecem para escolher, antes mesmo da primeira venda. */
-const FIRST_DETAILS: Record<string, string[]> = { 'p-sabao': ['MIX', 'SOFT', 'ARIEL'] };
+const FIRST_DETAILS: Record<string, string[]> = {
+  sabao: ['MIX', 'CARIBE', 'SOFT', 'FLORAL', 'ARIEL', 'COCO'],
+  amaciante: ['DOWNY', 'FLOR DE YPÊ', 'COCO'],
+  'lava-louca': ['MAÇÃ', 'LIMÃO', 'NEUTRO', 'COCO'],
+  desinfetante: ['MARINHO', 'PALMOLIVE', 'LAVANDA'],
+};
+/** Acha pelo produto inicial ou pelo nome, para valer também se ele foi cadastrado de novo. */
+const firstDetails = (product: Pick<Product, 'id' | 'name'>) =>
+  FIRST_DETAILS[product.id.replace(/^p-/, '')] ?? FIRST_DETAILS[normalize(product.name).replace(/\s+/g, '-')] ?? [];
 
 /** Tipos para escolher: primeiro os deste cliente, depois os mais vendidos e os iniciais. */
-export function detailOptions(cards: Card[], productId: string, customerId?: string): string[] {
-  const seen = new Map((FIRST_DETAILS[productId] ?? []).map((text) => [normalize(text), { text, score: 0 }]));
+export function detailOptions(cards: Card[], product: Pick<Product, 'id' | 'name'>, customerId?: string): string[] {
+  const seen = new Map(firstDetails(product).map((text) => [normalize(text), { text, score: 0 }]));
   for (const card of cards)
     for (const line of card.lines) {
-      if (line.productId !== productId || !line.detail) continue;
+      if (line.productId !== product.id || !line.detail) continue;
       const key = normalize(line.detail);
       const item = seen.get(key) ?? { text: line.detail, score: 0 };
       item.score += card.customerId === customerId ? 1000 : 1;
       seen.set(key, item);
     }
-  return [...seen.values()].sort((a, b) => b.score - a.score).slice(0, 12).map((i) => i.text);
+  return [...seen.values()].sort((a, b) => b.score - a.score).map((i) => i.text);
 }
 
 /** Muda um produto de lugar. Devolve só os que ficaram com outra posição, para gravar. */
@@ -282,7 +290,7 @@ export function periodRange(period: Period, iso: string): { from: string; to: st
 
 export type Sold = { name: string; qty: number; cents: number; details: { detail: string; qty: number }[] };
 
-/** Quanto saiu de cada produto e de cada tipo, pela data da compra: o mais vendido em cima. */
+/** Quanto saiu de cada produto e de cada tipo, pela data da compra. Os produtos ficam na sequência do cartão. */
 export function soldBetween(cards: Card[], products: Product[], from: string, to: string) {
   const inside = cards.filter((c) => c.purchaseDate >= from && c.purchaseDate <= to);
   const sold = new Map<string, Sold>();
@@ -300,7 +308,9 @@ export function soldBetween(cards: Card[], products: Product[], from: string, to
     else item.details.push({ detail, qty: line.qty });
     sold.set(normalize(name), item);
   }
-  const items = [...sold.values()].sort((a, b) => b.qty - a.qty || byName(a, b));
+  // O que não está na lista de produtos fica no fim.
+  const place = (i: Sold) => (products.findIndex((p) => p.name === i.name) + 1) || products.length + 1;
+  const items = [...sold.values()].sort((a, b) => place(a) - place(b) || byName(a, b));
   for (const i of items) i.details.sort((a, b) => b.qty - a.qty || a.detail.localeCompare(b.detail, 'pt-BR'));
   return { cards: inside.length, cents: sum(items.map((i) => i.cents)), items };
 }

@@ -83,13 +83,16 @@ test('produto sempre em maiúsculo e preço achado pelo começo do nome', () => 
 });
 
 test('tipos para escolher: os deste cliente primeiro, sem repetir os iniciais', () => {
+  const sabao = { id: 'p-sabao', name: 'SABÃO' };
   const cards = [
     card({ lines: [line({ detail: 'ARIEL' })] }),
     ...['a', 'b'].map((customerId) => card({ customerId, lines: [line({ detail: 'COCO' })] })),
   ];
-  assert.deepEqual(d.detailOptions(cards, 'p-sabao', 'u'), ['ARIEL', 'COCO', 'MIX', 'SOFT']);
-  assert.deepEqual(d.detailOptions([], 'p-sabao'), ['MIX', 'SOFT', 'ARIEL']);
-  assert.deepEqual(d.detailOptions(cards, 'p-rodo'), []);
+  assert.deepEqual(d.detailOptions(cards, sabao, 'u'), ['ARIEL', 'COCO', 'MIX', 'CARIBE', 'SOFT', 'FLORAL']);
+  assert.deepEqual(d.detailOptions([], sabao), ['MIX', 'CARIBE', 'SOFT', 'FLORAL', 'ARIEL', 'COCO']);
+  assert.deepEqual(d.detailOptions([], { id: 'novo', name: 'LAVA LOUÇA' }), ['MAÇÃ', 'LIMÃO', 'NEUTRO', 'COCO']);
+  assert.equal(d.detailOptions([card({ lines: [line({ productId: 'p-lava-louca', detail: 'MAÇA' })] })], { id: 'p-lava-louca', name: 'LAVA LOUÇA' }).length, 4);
+  assert.deepEqual(d.detailOptions(cards, { id: 'p-rodo', name: 'RODO' }), []);
 });
 
 test('mudar um produto de lugar grava só as posições que mudaram', () => {
@@ -146,7 +149,7 @@ test('vendidos: soma por produto e tipo, só no período', () => {
   const products = d.SEED_PRODUCTS.map(d.upperName);
   const cards = [
     card({ lines: [line({ name: 'SABÃO', detail: 'MIX', qty: 2, totalCents: 5000 }), line({ productId: null, name: 'SABÃO ARIEL', qty: 3, totalCents: 7500 })] }),
-    card({ purchaseDate: '2026-12-31', lines: [line({ detail: 'mix' }), line({ productId: 'p-rodo', name: 'RODO', qty: 1, totalCents: 1200 }), line({ productId: null, name: 'PANO', qty: 1, totalCents: 500 })] }),
+    card({ purchaseDate: '2026-12-31', lines: [line({ detail: 'mix' }), line({ productId: 'p-rodo', name: 'RODO', qty: 8, totalCents: 1200 }), line({ productId: null, name: 'PANO', qty: 1, totalCents: 500 })] }),
     card({ purchaseDate: '2027-01-01', lines: [line({ qty: 9 })] }),
   ];
   const sold = d.soldBetween(cards, products, '2026-12-01', '2026-12-31');
@@ -154,15 +157,15 @@ test('vendidos: soma por produto e tipo, só no período', () => {
   assert.equal(sold.cents, 16700);
   assert.deepEqual(sold.items, [
     { name: 'SABÃO', qty: 6, cents: 15000, details: [{ detail: 'ARIEL', qty: 3 }, { detail: 'MIX', qty: 3 }] },
+    { name: 'RODO', qty: 8, cents: 1200, details: [{ detail: '', qty: 8 }] },
     { name: 'PANO', qty: 1, cents: 500, details: [{ detail: '', qty: 1 }] },
-    { name: 'RODO', qty: 1, cents: 1200, details: [{ detail: '', qty: 1 }] },
   ]);
 });
 
 test('pagamento guarda a hora, e o tipo escrito uma vez volta como opção', () => {
   assert.equal(d.timeNow(new Date(2026, 11, 29, 7, 5)), '07:05');
   assert.equal(d.receive(card(), 1000, '2026-12-29', 'a', '17:20').payments[0]!.time, '17:20');
-  assert.ok(d.detailOptions([card({ customerId: 'outro', lines: [line({ detail: 'LAVANDA' })] })], 'p-sabao', 'u').includes('LAVANDA'));
+  assert.ok(d.detailOptions([card({ customerId: 'outro', lines: [line({ detail: 'LAVANDA' })] })], { id: 'p-sabao', name: 'SABÃO' }, 'u').includes('LAVANDA'));
 });
 
 test('mensagem muda conforme o vencimento', () => {

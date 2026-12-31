@@ -16,7 +16,9 @@ export const useUi = create<{
   message: { cardId?: string; customerId: string } | null;
   confirm: Confirm | null;
   toast: Toast | null;
-}>(() => ({ receiveCard: null, postponeCard: null, payment: null, message: null, confirm: null, toast: null }));
+  /** Endereço da cópia em que a pessoa tocou fora do app. */
+  openedCopy: string | null;
+}>(() => ({ receiveCard: null, postponeCard: null, payment: null, message: null, confirm: null, toast: null, openedCopy: null }));
 
 export const openReceive = (cardId: string) => useUi.setState({ receiveCard: cardId });
 export const openPostpone = (cardId: string) => useUi.setState({ postponeCard: cardId });

@@ -1,23 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, View } from 'react-native';
 import { Body, Btn, Field, Header, Panel, T } from '../components/ui';
-import { canShare, needsFolder, pickText, saveVcf, shareText } from '../lib/backup';
-import { COPY_FOLDER, decodeBackup, encodeBackup, encodeVcf } from '../lib/backup-format';
+import { canShare, needsFolder, pickText, readText, saveCopy, shareText } from '../lib/backup';
+import { COPY_FOLDER, decodeBackup, encodeBackup } from '../lib/backup-format';
 import { describeRecords, timeNow } from '../lib/domain';
 import { restore, useStore } from '../lib/store';
 import { signIn, signOut, syncNow, useSync } from '../lib/sync';
 import { color } from '../lib/theme';
-import { askConfirm, showToast } from '../lib/ui-store';
+import { askConfirm, showToast, useUi } from '../lib/ui-store';
 
 function FileCopy() {
   const records = useStore((x) => x.records);
   const now = describeRecords([...records.values()]);
   /** Com a hora no nome, uma cópia não fica por cima da outra. */
-  const copyName = () => `sabao-do-inga-${useStore.getState().today}-${timeNow().replace(':', 'h')}`;
+  const copyName = () => `sabao-do-inga-${useStore.getState().today}-${timeNow().replace(':', 'h')}.json`;
   const all = () => [...useStore.getState().records.values()];
   const failed = () => showToast('Não consegui salvar a cópia. Tente de novo.');
   const saveNow = () =>
-    saveVcf(`${copyName()}.vcf`, encodeVcf(all())).then((ok) => {
+    saveCopy(copyName(), encodeBackup(all())).then((ok) => {
       if (ok) showToast(canShare ? `Cópia salva na pasta ${COPY_FOLDER}.` : 'Cópia salva nos Downloads.');
     }, failed);
   const save = () => {
@@ -28,27 +28,37 @@ function FileCopy() {
       onConfirm: () => void saveNow(),
     });
   };
-  const share = () => shareText(`${copyName()}.json`, encodeBackup(all())).catch(failed);
-  const bring = async () => {
-    const text = await pickText().catch(() => '');
-    if (text === null) return;
+  const share = () => shareText(copyName(), encodeBackup(all())).catch(failed);
+  const review = (text: string) => {
     const copy = decodeBackup(text);
     if (!copy) return showToast('Esse arquivo não é uma cópia do Sabão do Ingá.');
     askConfirm({
       title: 'Conferir a cópia', action: 'Usar esta cópia no app',
-      message: `Nesta cópia: ${describeRecords(copy)}.\n\nNo app agora: ${now}.\n\nSe era só para conferir, toque em Voltar: nada muda. Se usar esta cópia, o que está nela volta a ficar como era, inclusive cartões que foram pagos depois. O que você cadastrou depois dela continua no app.`,
+      message: `Nesta cópia: ${describeRecords(copy)}.\n\nNo app agora: ${describeRecords(all())}.\n\nSe era só para conferir, toque em Voltar: nada muda. Se usar esta cópia, o que está nela volta a ficar como era, inclusive cartões que foram pagos depois. O que você cadastrou depois dela continua no app.`,
       onConfirm: () => { restore(copy); showToast('Cópia de volta no app.'); },
     });
   };
+  const bring = async () => {
+    const text = await pickText().catch(() => '');
+    if (text !== null) review(text);
+  };
+  const opened = useUi((x) => x.openedCopy);
+  useEffect(() => {
+    // Lê uma vez só, mesmo que esta tela esteja aberta duas vezes.
+    const uri = useUi.getState().openedCopy;
+    if (!uri) return;
+    useUi.setState({ openedCopy: null });
+    readText(uri).then(review, () => showToast('Não consegui abrir a cópia. Tente por "Conferir ou voltar uma cópia".'));
+  }, [opened]);
   return (
     <Panel>
       <T v="heading">Cópia em arquivo</T>
-      <T c={color.muted}>{`Salva um arquivo .vcf ${canShare ? `na pasta ${COPY_FOLDER}, no celular` : 'nos Downloads'}, como a cópia dos contatos. Vai tudo: cidades, clientes, cartões e produtos. Não mande para outras pessoas.`}</T>
+      <T c={color.muted}>{`Salva um arquivo do Sabão do Ingá ${canShare ? `na pasta ${COPY_FOLDER}, no celular` : 'nos Downloads'}, sem mexer nos seus contatos. Vai tudo: cidades, clientes, cartões e produtos. Não mande para outras pessoas.`}</T>
       <T v="strong">{`No app agora: ${now}.`}</T>
       <Btn title="Salvar uma cópia agora" icon="download-outline" onPress={save} />
-      {canShare && <Btn title="Mandar para o Drive" icon="share-outline" tone="plain" onPress={() => void share()} />}
+      {canShare && <Btn title="Mandar para o e-mail ou Drive" icon="share-outline" tone="plain" onPress={() => void share()} />}
       <Btn title="Conferir ou voltar uma cópia" icon="folder-open-outline" tone="plain" onPress={() => void bring()} />
-      <T v="small" c={color.muted}>Para conferir, escolha o arquivo: aparece o que tem nele antes de mudar qualquer coisa. Não precisa apagar nada do app. Abra a cópia por aqui: pelos Contatos do celular entram só os nomes, sem os cartões.</T>
+      <T v="small" c={color.muted}>{`${canShare ? 'Para voltar uma cópia, toque no arquivo dela no celular e escolha o Sabão do Ingá, ou abra por aqui' : 'Para voltar uma cópia, escolha o arquivo'}. Antes de mudar qualquer coisa, aparece o que tem nela.`}</T>
     </Panel>
   );
 }

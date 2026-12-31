@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sabão do Ingá",
     "slug": "sabao-do-inga",
-    "version": "1.0.10",
+    "version": "1.0.11",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -18,8 +18,11 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "br.com.sabaodoinga.fiado",
-      "versionCode": 11,
-      "softwareKeyboardLayoutMode": "resize"
+      "versionCode": 12,
+      "softwareKeyboardLayoutMode": "resize",
+      "intentFilters": [
+        { "action": "VIEW", "category": ["DEFAULT"], "data": [{ "mimeType": "application/json" }] }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",

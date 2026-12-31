@@ -22,13 +22,13 @@ The app replaces the paper card used for store credit (_fiado_): it keeps custom
 | Towns and customers    | Home screen with search and an A to Z list; customer record with address, phone, CPF (Brazilian tax ID) and the last digit of the Bolsa Família card |
 | Customer page          | It is the card itself, laid out like the paper one; the newest comes first and, once everything is paid, a blank one appears                        |
 | Purchase card          | Type the quantity in the box and the price fills in by itself; the price can also be typed; due in 30 days by default                               |
-| Product type           | Records which soap or softener scent the customer uses: tap the box next to the name, then pick or type; with two or more units, mark several scents and how many of each                                             |
+| Product type           | Records which soap or softener scent the customer uses: tap the box next to the name, then pick or type; several scents can be marked, with how many of each                                             |
 | WhatsApp message       | Text prepared according to the due date, editable before WhatsApp opens                                                                             |
 | Products and prices    | Add, edit, remove and drag to reorder; add, fix and delete the scents of each product; saved cards keep the old price                               |
 | Summary                | Total receivable, received, overdue and rescheduled; tapping opens the towns and, inside each one, the customers. Amount per town                   |
 | Cash sales             | Separate tab for what was paid on the spot, with no customer; never mixed with store credit                                                         |
 | What I sold            | Quantity and amount of each product and type, by day, week or month; everything, credit only or cash only                                           |
-| File backup            | Saves all data to a .vcf file in a Sabão do Ingá folder on the phone, like a contacts export, and restores it                                                                                                            |
+| File backup            | Saves all data to a file in a Sabão do Ingá folder on the phone; tapping it opens the app to check and restore it                                                                                                            |
 | Sync                   | Optional: sends changes to the server when there is internet and receives those from another device                                                 |
 
 ---

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as d from '../src/lib/domain.ts';
 import { dropExamples, eraseDeleted, hasLeftovers } from '../src/lib/records.ts';
-import { decodeBackup, encodeBackup, encodeVcf, isCopyFolder } from '../src/lib/backup-format.ts';
+import { decodeBackup, encodeBackup, isCopyFolder } from '../src/lib/backup-format.ts';
 
 const line = (over: Partial<d.Line> = {}): d.Line =>
   ({ id: 'l', productId: 'p-sabao', name: 'Sabão', detail: '', qty: 1, totalCents: 2500, ...over });
@@ -55,6 +55,8 @@ test('vários tipos do mesmo produto: marca, divide a quantidade e desmarca', ()
   assert.deepEqual(mark(3, 'MIX', 'CARIBE', 'ARIEL'), ['1 MIX', '1 CARIBE', '1 ARIEL']);
   // Marcou mais tipos do que a quantidade: o cliente levou mais um.
   assert.deepEqual(mark(2, 'MIX', 'CARIBE', 'ARIEL'), ['1 MIX', '1 CARIBE', '1 ARIEL']);
+  // Com 1 no cartão, tocar em MIX e depois em FLORAL marca os dois.
+  assert.deepEqual(mark(1, 'MIX', 'FLORAL'), ['1 MIX', '1 FLORAL']);
   assert.deepEqual(mark(2, 'MIX', 'CARIBE', 'ARIEL', 'Mix'), ['1 CARIBE', '1 ARIEL']);
   assert.deepEqual(mark(2, 'MIX', 'CARIBE', 'CARIBE'), ['2 MIX']);
   const two = [{ detail: 'MIX', qty: 2 }, { detail: 'CARIBE', qty: 1 }];
@@ -272,26 +274,16 @@ test('cópia em arquivo volta igual e arquivo estranho é recusado', () => {
     assert.equal(decodeBackup(bad), null);
 });
 
-test('cópia em .vcf: contatos que a agenda abre, e tudo volta igual no app', () => {
-  const rec = <K extends 'city' | 'customer' | 'card' | 'product'>(kind: K, data: { id: string }, deleted = false) =>
-    ({ kind, id: data.id, data, updatedAt: 5, deleted, dirty: true });
-  const records = [
-    rec('city', { id: 'x', name: 'INGÁ' } as d.City), rec('customer', customer({ name: 'ZÉ; "BIU", 😊', phone: '(83) 99999-0000', cpf: '123.456.789-01' })),
-    rec('customer', customer({ id: 'u2', name: 'ANA' })), rec('customer', { id: 'fora' }, true), rec('card', card()),
-    rec('card', card({ id: 'k', customerId: '', cash: true })), rec('product', d.SEED_PRODUCTS[0]!),
-  ];
-  const text = encodeVcf(records);
-  assert.deepEqual(decodeBackup(text), records.map(({ dirty: _, ...r }) => r));
-  assert.deepEqual(decodeBackup(text.replace(/\r\n/g, '\n')), decodeBackup(text));
-  assert.equal(text.match(/BEGIN:VCARD/g)!.length, 2);
-  assert.ok(text.includes('FN:ZÉ\\; "BIU"\\, 😊\r\nTEL;TYPE=CELL:83999990000\r\nADR;TYPE=HOME:;;RUA A\\, 1;INGÁ;;;'.replace('RUA A', 'Rua A')));
-  // O CPF não aparece como dado do contato.
-  assert.ok(!text.includes('123.456.789-01'));
-  assert.ok(text.split('\r\n').every((l) => l.length <= 75));
-  assert.deepEqual(decodeBackup(encodeVcf([])), []);
+test('cópias antigas em .vcf continuam voltando para o app', () => {
+  const recs = [{ kind: 'customer' as const, id: 'u', data: customer({ name: 'ZÉ; 😊' }), updatedAt: 5, deleted: false }];
+  const plain = encodeBackup(recs.map((r) => ({ ...r, dirty: true }))).replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+  const lines = btoa(plain).match(/.{1,56}/g)!.map((x) => `X-SABAO-DO-INGA:${x}`);
+  const text = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:ZÉ', ...lines, 'END:VCARD', ''].join('\r\n');
+  assert.deepEqual(decodeBackup(text), recs);
+  assert.deepEqual(decodeBackup(text.replace(/\r\n/g, '\n')), recs);
   // Contatos comuns do celular ou arquivo cortado não são cópia do app.
   assert.equal(decodeBackup('BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ana\r\nEND:VCARD\r\n'), null);
-  assert.equal(decodeBackup(text.slice(0, 900)), null);
+  assert.equal(decodeBackup(text.slice(0, 200)), null);
 });
 
 test('excluir apaga os dados e deixa só o id', () => {

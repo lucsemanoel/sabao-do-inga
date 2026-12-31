@@ -6,18 +6,21 @@ export const canShare = false;
 /** O navegador guarda sempre nos Downloads. */
 export const needsFolder = () => false;
 
-export async function saveVcf(name: string, text: string) {
-  await shareText(name, text, 'text/vcard');
+export async function saveCopy(name: string, text: string) {
+  await shareText(name, text);
   return true;
 }
 
-export async function shareText(name: string, text: string, type = 'application/json') {
+export async function shareText(name: string, text: string) {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([text], { type }));
+  link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   link.download = name;
   link.click();
   URL.revokeObjectURL(link.href);
 }
+
+/** Só o aplicativo instalado abre um arquivo tocado no celular. */
+export const readText = async (_uri: string) => '';
 
 export const pickText = () =>
   new Promise<string | null>((resolve) => {

@@ -15,30 +15,8 @@ import { DateField } from './Calendar';
 import { Logo } from './Logo';
 import { Body, Btn, Chip, Field, goBack, Header, IconBtn, matches, MoneyField, s, Sheet, T, Tap } from './ui';
 
-/** Escolhe o tipo com um toque ou escreve outro. */
-function DetailPicker({ value, options, onDone }: { value: string; options: string[]; onDone: (detail: string) => void }) {
-  const [text, setText] = useState(value);
-  const done = () => onDone(text.trim().toUpperCase());
-  // Ao escrever, ficam só as opções que combinam.
-  const shown = text === value ? options : options.filter((x) => matches(x, text));
-  return (
-    <>
-      {!!shown.length && (
-        <View style={s.wrap}>
-          {shown.map((x) => <Chip key={x} title={x} selected={x === value} onPress={() => onDone(x)} />)}
-        </View>
-      )}
-      <Field
-        label="Ou escreva outro" upper autoFocus={!options.length} value={text}
-        onChangeText={setText} returnKeyType="done" onSubmitEditing={done}
-      />
-      <Btn title="Pronto" onPress={done} />
-    </>
-  );
-}
-
-/** Com dois ou mais, dá para marcar vários tipos e dizer quantos de cada. */
-function DetailsPicker({ lines, options, onDone }: { lines: Line[]; options: string[]; onDone: (picks: Share[]) => void }) {
+/** Marca um ou mais tipos e diz quantos de cada. Marcar mais tipos do que a quantidade aumenta a quantidade. Fechar também guarda. */
+function DetailsSheet({ name, lines, options, onDone }: { name: string; lines: Line[]; options: string[]; onDone: (picks: Share[]) => void }) {
   const total = lines.reduce((n, l) => n + l.qty, 0);
   const [picks, setPicks] = useState(() =>
     lines.filter((l) => l.qty && l.detail).reduce<Share[]>((all, { detail, qty }) => {
@@ -53,8 +31,9 @@ function DetailsPicker({ lines, options, onDone }: { lines: Line[]; options: str
   const all = [...options, ...picks.map((p) => p.detail).filter((x) => !options.some((o) => normalize(o) === normalize(x)))];
   const shown = all.filter((x) => matches(x, text));
   const missing = total - picks.reduce((n, p) => n + p.qty, 0);
+  const done = () => onDone(withText);
   return (
-    <>
+    <Sheet open onClose={done} title={`Qual ${name}?`}>
       <T c={color.muted}>Pode marcar mais de um.</T>
       {!!shown.length && (
         <View style={s.wrap}>
@@ -78,8 +57,8 @@ function DetailsPicker({ lines, options, onDone }: { lines: Line[]; options: str
         label="Ou escreva outro" upper autoFocus={!options.length && !picks.length} value={text} onChangeText={setText}
         returnKeyType="done" submitBehavior="submit" onSubmitEditing={() => { setPicks(withText); setText(''); }}
       />
-      <Btn title="Pronto" onPress={() => onDone(withText)} />
-    </>
+      <Btn title="Pronto" onPress={done} />
+    </Sheet>
   );
 }
 
@@ -142,23 +121,19 @@ function LineRow({ line, price, options = [], group = [line], onChange, onSplit 
               <T v="strong" allowFontScaling={false} style={beside.detail}>{line.detail}</T>
             </Tap>
           )}
-          <Sheet open={choosing} onClose={() => setChoosing(false)} title={`Qual ${line.name}?`}>
-            {count > 1 ? (
-              <DetailsPicker
-                lines={group} options={options}
-                onDone={(picks) => {
-                  const missing = count - picks.reduce((n, p) => n + p.qty, 0);
-                  onSplit(group, splitLines(group, [...picks, { detail: '', qty: Math.max(0, missing) }], price, newId));
-                  setChoosing(false);
-                }}
-              />
-            ) : (
-              <DetailPicker
-                value={line.detail} options={options}
-                onDone={(detail) => { onChange({ ...line, detail }); setChoosing(false); }}
-              />
-            )}
-          </Sheet>
+          {choosing && (
+            <DetailsSheet
+              name={line.name} lines={group} options={options}
+              onDone={(picks) => {
+                setChoosing(false);
+                const missing = count - picks.reduce((n, p) => n + p.qty, 0);
+                const after = splitLines(group, [...picks, { detail: '', qty: Math.max(0, missing) }], price, newId);
+                // Abriu e fechou sem mudar nada: o cartão não fica como alterado.
+                const written = group.filter((l) => l.qty);
+                if (after.length !== written.length || after.some((l) => !written.includes(l))) onSplit(group, after);
+              }}
+            />
+          )}
         </View>
       ) : (
         <View style={{ flex: 1 }}>

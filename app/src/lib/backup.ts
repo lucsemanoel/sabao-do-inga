@@ -5,6 +5,8 @@ import { Platform } from 'react-native';
 import { COPY_FOLDER, isCopyFolder } from './backup-format';
 import { getMeta, setMeta } from './storage';
 
+/** O mesmo tipo está em `intentFilters`, no app.json: é por ele que o celular oferece o app para abrir a cópia. */
+const COPY_TYPE = 'application/json';
 const folder = new Directory(Paths.cache, 'copias');
 
 /** Apaga do celular as cópias que já foram compartilhadas. Chamada quando o app abre. */
@@ -42,14 +44,14 @@ async function chooseFolder(): Promise<Directory | null> {
 }
 
 /** Salva na pasta Sabão do Ingá, separada dos outros arquivos. Devolve false se a pessoa desistiu. */
-export async function saveVcf(name: string, text: string): Promise<boolean> {
+export async function saveCopy(name: string, text: string): Promise<boolean> {
   if (Platform.OS !== 'android') {
-    await shareText(name, text, 'text/vcard');
+    await shareText(name, text);
     return true;
   }
   const target = copyFolder() ?? (await chooseFolder());
   if (!target) return false;
-  const file = target.createFile(name, 'text/x-vcard');
+  const file = target.createFile(name, COPY_TYPE);
   await file.write(text);
   // Lê de novo: cópia pela metade é pior do que nenhuma.
   if ((await file.text()) !== text) {
@@ -60,13 +62,16 @@ export async function saveVcf(name: string, text: string): Promise<boolean> {
 }
 
 /** Abre o "compartilhar" do celular: Drive, WhatsApp, e-mail ou arquivos. */
-export async function shareText(name: string, text: string, mimeType = 'application/json') {
+export async function shareText(name: string, text: string) {
   if (!folder.exists) folder.create();
   const file = new File(folder, name);
   file.create({ overwrite: true });
   await file.write(text);
-  await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: 'Guardar a cópia' });
+  await Sharing.shareAsync(file.uri, { mimeType: COPY_TYPE, dialogTitle: 'Guardar a cópia' });
 }
+
+/** Lê a cópia em que a pessoa tocou fora do app. */
+export const readText = (uri: string) => new File(uri).text();
 
 export async function pickText(): Promise<string | null> {
   const picked = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
